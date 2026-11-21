@@ -408,6 +408,7 @@
             <!-- 内分点P -->
             <circle cx="190" cy="42" r="9" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
             <text x="190" y="22" text-anchor="middle" fill="#7dd3fc" font-weight="black" font-size="14">点 P</text>
+            <text x="190" y="60" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="monospace">(p, q)</text>
             
             <!-- 比n -->
             <rect x="280" y="28" width="34" height="22" rx="11" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
@@ -1356,6 +1357,126 @@
       ctx.stroke();
     }
 
+    // グラフ上の点ラベルを重ならないようにスマート配置・描画
+    function drawSmartLabels(ctx, labels, obstacles, canvasWidth, canvasHeight) {
+      if (!labels || labels.length === 0) return;
+
+      // 1. 各ラベルの幅・高さを計測して初期バウンディングボックスを生成
+      const boxes = labels.map(lbl => {
+        ctx.font = `bold ${lbl.fontSize}px "M PLUS Rounded 1c", "Fira Code", monospace`;
+        const metrics = ctx.measureText(lbl.text);
+        const w = metrics.width;
+        const h = lbl.fontSize + 4;
+        return {
+          text: lbl.text,
+          color: lbl.color,
+          fontSize: lbl.fontSize,
+          w: w,
+          h: h,
+          x: lbl.targetX - w / 2,
+          y: lbl.targetY - h / 2
+        };
+      });
+
+      // 画面端クランプ
+      const clamp = (b) => {
+        b.x = Math.max(8, Math.min(canvasWidth - b.w - 8, b.x));
+        b.y = Math.max(10, Math.min(canvasHeight - b.h - 8, b.y));
+      };
+
+      boxes.forEach(clamp);
+
+      // 2. 反復による衝突解消（最大20回）
+      const padX = 10;
+      const padY = 8;
+
+      for (let iter = 0; iter < 20; iter++) {
+        let changed = false;
+
+        // ラベル同士の衝突
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const b1 = boxes[i];
+            const b2 = boxes[j];
+
+            const c1x = b1.x + b1.w / 2;
+            const c1y = b1.y + b1.h / 2;
+            const c2x = b2.x + b2.w / 2;
+            const c2y = b2.y + b2.h / 2;
+
+            const overlapX = (b1.w + b2.w) / 2 + padX - Math.abs(c1x - c2x);
+            const overlapY = (b1.h + b2.h) / 2 + padY - Math.abs(c1y - c2y);
+
+            if (overlapX > 0 && overlapY > 0) {
+              changed = true;
+              if (overlapY < overlapX * 1.2) {
+                const shift = overlapY / 2 + 1;
+                if (c1y <= c2y) {
+                  b1.y -= shift;
+                  b2.y += shift;
+                } else {
+                  b1.y += shift;
+                  b2.y += shift;
+                }
+              } else {
+                const shift = overlapX / 2 + 1;
+                if (c1x <= c2x) {
+                  b1.x -= shift;
+                  b2.x += shift;
+                } else {
+                  b1.x += shift;
+                  b2.x += shift;
+                }
+              }
+              clamp(b1);
+              clamp(b2);
+            }
+          }
+        }
+
+        // 点マーカー（obstacles）との衝突
+        if (obstacles && obstacles.length > 0) {
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            const bx = b.x + b.w / 2;
+            const by = b.y + b.h / 2;
+
+            for (const obs of obstacles) {
+              const r = obs.radius || 10;
+              const ox = (b.w / 2 + r + 4) - Math.abs(bx - obs.x);
+              const oy = (b.h / 2 + r + 4) - Math.abs(by - obs.y);
+
+              if (ox > 0 && oy > 0) {
+                changed = true;
+                const shift = oy + 2;
+                if (by <= obs.y) {
+                  b.y -= shift;
+                } else {
+                  b.y += shift;
+                }
+                clamp(b);
+              }
+            }
+          }
+        }
+
+        if (!changed) break;
+      }
+
+      // 3. 描画
+      ctx.save();
+      boxes.forEach(b => {
+        ctx.font = `bold ${b.fontSize}px "M PLUS Rounded 1c", "Fira Code", monospace`;
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.95)';
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = b.color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(b.text, b.x, b.y);
+      });
+      ctx.restore();
+    }
+
     function drawPoints() {
       const q = state.currentQuestion;
       const mode = state.coordMode;
@@ -1418,11 +1539,28 @@
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
         ctx.restore();
+      });
 
-        // 点のラベル文字列（x座標のみのときは A(3, a) のように表示）
-        const varLetters = ['a', 'b', 'c', 'd'];
-        const vLetter = varLetters[idx] || 'a';
+      // 点 A, B, C, D の座標ラベルを重ならないようにスマート配置
+      const pA = q.points[0];
+      const pD = q.points[3];
+      const pixA = mathToPixel(pA.x, pA.y);
+      const pixD = mathToPixel(pD.x, pD.y);
+      const dx = pixD.x - pixA.x;
+      const dy = pixD.y - pixA.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      let nx = -uy;
+      let ny = ux;
+      if (ny > 0) { nx = -nx; ny = -ny; }
 
+      const fontSize = Math.max(13, Math.min(15, Math.round(canvasWidth / 28)));
+      const offsetDist = Math.max(22, fontSize * 1.6);
+
+      const labels = q.points.map((pt, idx) => {
+        const pix = mathToPixel(pt.x, pt.y);
+        const vLetter = ['a', 'b', 'c', 'd'][idx] || 'a';
         let labelText = '';
         if (mode === 'both') {
           labelText = `${pt.name}(${pt.x}, ${pt.y})`;
@@ -1432,41 +1570,35 @@
           labelText = `${pt.name}(${vLetter}, ${pt.y})`;
         }
 
-        // ラベル配置位置（フォントを大きくして見やすく強調）
-        ctx.save();
-        ctx.font = 'bold 17px "M PLUS Rounded 1c", "Fira Code", monospace';
-        const textMetrics = ctx.measureText(labelText);
-        const textWidth = textMetrics.width;
+        // 偶数インデックス (A, C) は直線上側、奇数インデックス (B, D) は直線下側に交互配置
+        const side = (idx % 2 === 0) ? 1 : -1;
+        let tx = pix.x + side * nx * offsetDist;
+        let ty = pix.y + side * ny * offsetDist;
 
-        // 点からのオフセット（重なり防止）
-        let offX = 14;
-        let offY = -18;
-        if (pt.y > 4) offY = 24;
-        if (pt.x > 3.5) offX = -textWidth - 14;
+        // 端点 A, D は線分の外側にもオフセット
+        if (idx === 0) {
+          tx -= ux * 10;
+          ty -= uy * 10;
+        } else if (idx === 3) {
+          tx += ux * 10;
+          ty += uy * 10;
+        }
 
-        let labelX = pix.x + offX;
-        let labelY = pix.y + offY;
-
-        // 画面端からはみ出さないようクランプ
-        labelX = Math.max(12, Math.min(canvasWidth - textWidth - 14, labelX));
-        labelY = Math.max(22, Math.min(canvasHeight - 20, labelY));
-
-        // ラベル背景ピル（大きめのパディング）
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.strokeStyle = pt.color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(labelX - 7, labelY - 14, textWidth + 14, 28, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        // ラベル文字
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, labelX, labelY);
-        ctx.restore();
+        return {
+          text: labelText,
+          color: '#ffffff',
+          targetX: tx,
+          targetY: ty,
+          fontSize: fontSize
+        };
       });
+
+      const obstacles = q.points.map(pt => {
+        const pix = mathToPixel(pt.x, pt.y);
+        return { x: pix.x, y: pix.y, radius: 11 };
+      });
+
+      drawSmartLabels(ctx, labels, obstacles, canvasWidth, canvasHeight);
     }
 
     function drawGuideTriangles() {
@@ -1695,7 +1827,7 @@
         { pt: pB, name: 'B', varLetter: 'b', color: '#06b6d4' }
       ];
 
-      pts.forEach(({ pt, name, varLetter, color }) => {
+      pts.forEach(({ pt, color }) => {
         const pix = mathToPixel(pt.x, pt.y);
 
         if (mode === 'x' || mode === 'both') {
@@ -1748,44 +1880,6 @@
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
         ctx.restore();
-
-        let labelText = '';
-        if (mode === 'both') {
-          labelText = `${name}(${pt.x}, ${pt.y})`;
-        } else if (mode === 'x') {
-          labelText = `${name}(${pt.x}, ${varLetter})`;
-        } else if (mode === 'y') {
-          labelText = `${name}(${varLetter}, ${pt.y})`;
-        }
-
-        ctx.save();
-        ctx.font = 'bold 17px "M PLUS Rounded 1c", "Fira Code", monospace';
-        const textMetrics = ctx.measureText(labelText);
-        const textWidth = textMetrics.width;
-
-        let offX = 14;
-        let offY = -18;
-        if (pt.y > 4) offY = 24;
-        if (pt.x > 3.5) offX = -textWidth - 14;
-
-        let labelX = pix.x + offX;
-        let labelY = pix.y + offY;
-        labelX = Math.max(12, Math.min(canvasWidth - textWidth - 14, labelX));
-        labelY = Math.max(22, Math.min(canvasHeight - 20, labelY));
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(labelX - 7, labelY - 14, textWidth + 14, 28, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(labelText, labelX, labelY);
-        ctx.restore();
       });
 
       // 6. 内分点 P の描画
@@ -1836,55 +1930,56 @@
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
+      ctx.restore();
+
+      // 点 A, B, P のラベルを重ならないようにスマート配置
+      const dx = pixB.x - pixA.x;
+      const dy = pixB.y - pixA.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      let nx = -uy;
+      let ny = ux;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+
+      const fontSize = Math.max(13, Math.min(15, Math.round(canvasWidth / 28)));
+      const offsetDist = Math.max(22, fontSize * 1.6);
+
+      let labelTextA = '';
+      if (mode === 'both') labelTextA = `A(${pA.x}, ${pA.y})`;
+      else if (mode === 'x') labelTextA = `A(${pA.x}, a)`;
+      else labelTextA = `A(a, ${pA.y})`;
+
+      let labelTextB = '';
+      if (mode === 'both') labelTextB = `B(${pB.x}, ${pB.y})`;
+      else if (mode === 'x') labelTextB = `B(${pB.x}, b)`;
+      else labelTextB = `B(b, ${pB.y})`;
 
       let labelP = '';
       if (!answered) {
-        if (mode === 'both') {
-          labelP = 'P(?, ?)';
-        } else if (mode === 'x') {
-          labelP = 'P(?, p)';
-        } else {
-          labelP = 'P(p, ?)';
-        }
+        labelP = 'P(p, q)';
       } else {
         const xStr = formatFracText(pP.fracX);
         const yStr = formatFracText(pP.fracY);
-        if (mode === 'both') {
-          labelP = `P(${xStr}, ${yStr})`;
-        } else if (mode === 'x') {
-          labelP = `P(${xStr}, p)`;
-        } else {
-          labelP = `P(p, ${yStr})`;
-        }
+        if (mode === 'both') labelP = `P(${xStr}, ${yStr})`;
+        else if (mode === 'x') labelP = `P(${xStr}, q)`;
+        else labelP = `P(p, ${yStr})`;
       }
 
-      ctx.font = 'bold 17px "M PLUS Rounded 1c", "Fira Code", monospace';
-      const textMetrics = ctx.measureText(labelP);
-      const textWidth = textMetrics.width;
+      // 点 A, B は直線上側（かつ線分の外側方向）、内分点 P は直線下側（反対側）に配置
+      const labels = [
+        { text: labelTextA, color: '#ffffff', targetX: pixA.x + nx * offsetDist - ux * 10, targetY: pixA.y + ny * offsetDist - uy * 10, fontSize },
+        { text: labelTextB, color: '#ffffff', targetX: pixB.x + nx * offsetDist + ux * 10, targetY: pixB.y + ny * offsetDist + uy * 10, fontSize },
+        { text: labelP, color: answered ? '#6ee7b7' : '#fde68a', targetX: pixP.x - nx * offsetDist, targetY: pixP.y - ny * offsetDist, fontSize }
+      ];
 
-      let offX = 14;
-      let offY = 24;
-      if (pP.y < -3) offY = -24;
-      if (pP.x > 3.5) offX = -textWidth - 14;
+      const obstacles = [
+        { x: pixA.x, y: pixA.y, radius: 11 },
+        { x: pixB.x, y: pixB.y, radius: 11 },
+        { x: pixP.x, y: pixP.y, radius: 14 }
+      ];
 
-      let labelX = pixP.x + offX;
-      let labelY = pixP.y + offY;
-      labelX = Math.max(12, Math.min(canvasWidth - textWidth - 14, labelX));
-      labelY = Math.max(22, Math.min(canvasHeight - 20, labelY));
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-      ctx.strokeStyle = answered ? '#10b981' : '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(labelX - 7, labelY - 14, textWidth + 14, 28, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = answered ? '#6ee7b7' : '#fde68a';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labelP, labelX, labelY);
-      ctx.restore();
+      drawSmartLabels(ctx, labels, obstacles, canvasWidth, canvasHeight);
     }
 
     // --- UI レンダリング & イベント管理 ---
@@ -1983,11 +2078,11 @@
 
         if (qText) {
           if (state.coordMode === 'x') {
-            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(${pA.x}, a)</span>, <span class="text-cyan-400 font-bold">B(${pB.x}, b)</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P</span> の <span class="text-amber-300 font-black">x座標</span> を求めなさい。`;
+            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(${pA.x}, a)</span>, <span class="text-cyan-400 font-bold">B(${pB.x}, b)</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P(p, q)</span> の <span class="text-amber-300 font-black">x座標</span> を求めなさい。`;
           } else if (state.coordMode === 'y') {
-            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(a, ${pA.y})</span>, <span class="text-cyan-400 font-bold">B(b, ${pB.y})</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P</span> の <span class="text-amber-300 font-black">y座標</span> を求めなさい。`;
+            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(a, ${pA.y})</span>, <span class="text-cyan-400 font-bold">B(b, ${pB.y})</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P(p, q)</span> の <span class="text-amber-300 font-black">y座標</span> を求めなさい。`;
           } else {
-            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(${pA.x}, ${pA.y})</span>, <span class="text-cyan-400 font-bold">B(${pB.x}, ${pB.y})</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P</span> の <span class="text-amber-300 font-black">座標</span> を求めなさい。`;
+            qText.innerHTML = `2点 <span class="text-rose-400 font-bold">A(${pA.x}, ${pA.y})</span>, <span class="text-cyan-400 font-bold">B(${pB.x}, ${pB.y})</span> を結ぶ線分ABを <span class="text-amber-300 font-black text-lg">${m} : ${n}</span> に内分する点 <span class="text-emerald-400 font-bold">P(p, q)</span> の <span class="text-amber-300 font-black">座標</span> を求めなさい。`;
           }
         }
         lineEqDisplay.textContent = `比 ${m} : ${n}`;
