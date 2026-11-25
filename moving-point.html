@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>応用問題解説：動く点Pの平均の速さと変化の割合</title>
+  <style>
+    :root {
+      --paper: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --grid: #e2e8f0;
+      --bg-grid-line: rgba(203, 213, 225, 0.35);
+      --border: #cbd5e1;
+      --shadow-ink: #0f172a;
+      --cobalt: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --vermilion: #dc2626;
+      --vermilion-soft: #fef2f2;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --paper: #0b1120;
+      --surface: #111827;
+      --ink: #f1f5f9;
+      --ink-muted: #94a3b8;
+      --grid: #1e293b;
+      --bg-grid-line: rgba(51, 65, 85, 0.35);
+      --border: #334155;
+      --shadow-ink: #020617;
+      --cobalt: #60a5fa;
+      --cobalt-soft: rgba(59, 130, 246, 0.16);
+      --vermilion: #f87171;
+      --vermilion-soft: rgba(248, 113, 113, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    /* Top Navigation */
+    .page-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .nav-link:hover {
+      border-color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+      box-shadow: 2px 2px 0 var(--cobalt);
+    }
+
+    .theme-toggle {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-toggle:hover {
+      background: var(--cobalt-soft);
+    }
+
+    /* Header & Problem Card */
+    .problem-card {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: 3px 3px 0 var(--shadow-ink);
+    }
+
+    .problem-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--grid);
+    }
+
+    .problem-title h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+      font-weight: 800;
+    }
+
+    .problem-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+      border: 1.5px solid var(--cobalt);
+    }
+
+    .problem-body {
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    .problem-eqs {
+      margin: 6px 0 6px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    .problem-questions {
+      margin: 8px 0 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px;
+    }
+
+    .problem-questions li {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Fractions without slash */
+    .inline-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.82em;
+      line-height: 1.05;
+      margin: 0 2px;
+    }
+
+    .inline-frac > .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 3px 1px;
+    }
+
+    .inline-frac > .den {
+      padding: 1px 3px 0;
+    }
+
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.2;
+    }
+
+    .math-frac > .num {
+      border-bottom: 2px solid var(--ink);
+      padding: 0 8px 4px;
+      color: var(--vermilion);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .math-frac > .den {
+      padding: 4px 8px 0;
+      color: var(--cobalt);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Main Lab Grid */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(290px, 360px);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      padding: 16px;
+    }
+
+    .graph-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--grid);
+    }
+
+    .graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 4px;
+      display: inline-block;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .zoom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      appearance: none;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn:hover {
+      border-color: var(--ink);
+      background: var(--cobalt-soft);
+    }
+
+    .boundary-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .boundary-toggle input {
+      accent-color: var(--amber);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Right Explanation Panel */
+    .explain-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .step-tab {
+      appearance: none;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--border);
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .step-tab:hover {
+      border-color: var(--ink);
+    }
+
+    .step-tab[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .calc-box {
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .calc-lead {
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .calc-coords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 5px 8px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      align-items: center;
+    }
+
+    .calc-frac-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .calc-answer {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--vermilion);
+      background: var(--vermilion-soft);
+      border: 2px solid var(--vermilion);
+      padding: 3px 8px;
+    }
+
+    .explain-card {
+      background: var(--paper);
+      border: 1.5px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+
+    .explain-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--cobalt);
+    }
+
+    .explain-card p {
+      margin: 0 0 8px;
+    }
+
+    .explain-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .case-block {
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      border-left: 4px solid var(--border);
+    }
+
+    .case-block.hit {
+      border-left-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .case-block.miss {
+      border-left-color: var(--ink-muted);
+    }
+
+    .s-stepper {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--amber-soft);
+      border: 1.5px solid var(--amber);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .s-stepper.visible {
+      display: flex;
+    }
+
+    .stepper-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stepper-btn {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .lab-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="page-nav" aria-label="ページ切り替え">
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">← ポータルへ戻る</a>
+        <a class="nav-link" href="rate-lab.html">基本：4つの関数の変化の割合</a>
+        <a class="nav-link active" href="moving-point.html">応用：動く点Pの平均の速さ</a>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="テーマを切り替え">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">ダーク</span>
+      </button>
+    </nav>
+
+    <section class="problem-card" aria-label="問題文">
+      <div class="problem-title">
+        <h1>問題 3：動く点 P の「平均の速さ（＝変化の割合）」</h1>
+        <span class="problem-badge">二次関数 ＋ 一次関数の融合問題</span>
+      </div>
+      <div class="problem-body">
+        <p style="margin: 0;">
+          <em>x</em> 軸上を正の方向に動く点 P があります。原点 O を出発してから <em>t</em> 秒後の O からの距離を <em>y</em> m とすると
+        </p>
+        <div class="problem-eqs">
+          <div>0 ≦ <em>t</em> ≦ 5 のとき， <em>y</em> ＝ <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span><em>t</em>²</div>
+          <div><em>t</em> ＞ 5 のとき， <em>y</em> ＝ <span class="inline-frac"><span class="num">10</span><span class="den">3</span></span><em>t</em> − <span class="inline-frac"><span class="num">25</span><span class="den">3</span></span></div>
+        </div>
+        <p style="margin: 0;">となります。次の各問いに答えなさい。</p>
+        <ul class="problem-questions">
+          <li><strong>(1)</strong> 出発してから 3 秒後までの点 P の平均の速さは秒速何 m ですか。</li>
+          <li><strong>(2)</strong> 3 秒後から 6 秒後までの点 P の平均の速さは秒速何 m ですか。</li>
+          <li><strong>(3)</strong> <em>s</em> 秒後から <em>s</em> + 1 秒後までの点 P の平均の速さが秒速 <span class="inline-frac"><span class="num">13</span><span class="den">4</span></span> m となるとき，<em>s</em> の値を求めなさい。</li>
+        </ul>
+      </div>
+    </section>
+
+    <main class="lab-grid">
+      <section class="panel" aria-label="グラフと点Pの動き">
+        <div class="graph-header">
+          <div style="font-weight: 800; font-size: 0.96rem;">横軸 <em>t</em>（秒）と 縦軸 <em>y</em>（m）のグラフ</div>
+          <div class="graph-legend" style="font-family: var(--mono); font-weight: 700; color: var(--ink);">
+            <span class="legend-item"><span class="swatch" style="background: var(--cobalt);"></span>0 ≦ <em>t</em> ≦ 5 ： <em>y</em> ＝ <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span><em>t</em>²</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--emerald);"></span><em>t</em> ＞ 5 ： <em>y</em> ＝ <span class="inline-frac"><span class="num">10</span><span class="den">3</span></span><em>t</em> − <span class="inline-frac"><span class="num">25</span><span class="den">3</span></span></span>
+            <span class="legend-item"><span class="swatch" style="background: var(--vermilion); height: 2px;"></span>平均の速さ（傾き）</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="graphCanvas"></canvas>
+        </div>
+        <div class="zoom-bar">
+          <span>点 A・B ドラッグで時刻変更 ／ 用紙ドラッグで移動・ホイールで拡大縮小</span>
+          <div class="zoom-controls">
+            <label class="boundary-toggle">
+              <input id="toggleBoundary" type="checkbox" checked />
+              境界線 t=5
+            </label>
+            <button class="zoom-btn" id="zoomInBtn" type="button" aria-label="拡大">＋</button>
+            <button class="zoom-btn" id="zoomOutBtn" type="button" aria-label="縮小">－</button>
+            <button class="zoom-btn" id="zoomResetBtn" type="button">リセット</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel explain-stack" aria-label="解説パネル">
+        <div class="step-tabs" role="tablist" aria-label="小問の解説切り替え">
+          <button class="step-tab" role="tab" aria-selected="true" data-q="1">(1) の解説</button>
+          <button class="step-tab" role="tab" aria-selected="false" data-q="2">(2) の解説</button>
+          <button class="step-tab" role="tab" aria-selected="false" data-q="3">(3) の解説</button>
+        </div>
+
+        <div class="s-stepper" id="sStepper">
+          <span>区間 [ <em>s</em> , <em>s</em>+1 ] を動かす</span>
+          <div class="stepper-ctrl">
+            <button class="stepper-btn" id="btnSMinus" type="button">−</button>
+            <span style="font-family: var(--mono);" id="valS">4.5</span>
+            <button class="stepper-btn" id="btnSPlus" type="button">＋</button>
+          </div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-lead" id="calcLead"></div>
+          <div class="calc-coords" id="calcCoords"></div>
+          <div class="calc-frac-row" id="calcFormula"></div>
+        </div>
+
+        <div class="explain-card" id="explainCard"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        activeQ: 1,
+        t1: 0,
+        t2: 3,
+        range: 7,
+        centerX: 4,
+        centerY: 6,
+        showBoundary: true,
+      };
+
+      const el = {
+        canvas: document.getElementById("graphCanvas"),
+        themeToggle: document.getElementById("themeToggle"),
+        themeIcon: document.getElementById("themeIcon"),
+        themeLabel: document.getElementById("themeLabel"),
+        zoomInBtn: document.getElementById("zoomInBtn"),
+        zoomOutBtn: document.getElementById("zoomOutBtn"),
+        zoomResetBtn: document.getElementById("zoomResetBtn"),
+        toggleBoundary: document.getElementById("toggleBoundary"),
+        stepTabs: document.querySelectorAll(".step-tab"),
+        sStepper: document.getElementById("sStepper"),
+        btnSMinus: document.getElementById("btnSMinus"),
+        btnSPlus: document.getElementById("btnSPlus"),
+        valS: document.getElementById("valS"),
+        calcLead: document.getElementById("calcLead"),
+        calcCoords: document.getElementById("calcCoords"),
+        calcFormula: document.getElementById("calcFormula"),
+        explainCard: document.getElementById("explainCard"),
+      };
+
+      function gcd(a, b) {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b) {
+          [a, b] = [b, a % b];
+        }
+        return a || 1;
+      }
+
+      function makeFrac(n, d) {
+        if (d === 0 || n === 0) return { n: 0, d: 1 };
+        const sign = (n < 0) !== (d < 0) ? -1 : 1;
+        const absN = Math.abs(n);
+        const absD = Math.abs(d);
+        const g = gcd(absN, absD);
+        return { n: sign * (absN / g), d: absD / g };
+      }
+
+      function toExactFrac(num) {
+        // Handle halves (e.g. 4.5 -> 9/2) and integers cleanly
+        const den = 2;
+        const n = Math.round(num * den);
+        return makeFrac(n, den);
+      }
+
+      function evalY(t) {
+        if (t <= 5) return (t * t) / 3;
+        return (10 * t - 25) / 3;
+      }
+
+      function evalYFrac(t) {
+        const tf = toExactFrac(t); // t = tf.n / tf.d
+        if (t <= 5) {
+          // (1/3) * (n/d)^2 = n^2 / (3 * d^2)
+          return makeFrac(tf.n * tf.n, 3 * tf.d * tf.d);
+        }
+        // (10 * n / d - 25) / 3 = (10n - 25d) / (3d)
+        return makeFrac(10 * tf.n - 25 * tf.d, 3 * tf.d);
+      }
+
+      function subFrac(f1, f2) {
+        return makeFrac(f1.n * f2.d - f2.n * f1.d, f1.d * f2.d);
+      }
+
+      function divFrac(f1, f2) {
+        return makeFrac(f1.n * f2.d, f1.d * f2.n);
+      }
+
+      function renderFracHtml(f) {
+        const isNeg = f.n < 0;
+        const absN = Math.abs(f.n);
+        if (f.d === 1) return `${isNeg ? "−" : ""}${absN}`;
+        return `${isNeg ? "−" : ""}<span class="inline-frac"><span class="num">${absN}</span><span class="den">${f.d}</span></span>`;
+      }
+
+      function fmtNum(n) {
+        if (Math.abs(n) < 1e-9) return "0";
+        if (Number.isInteger(n)) return String(n);
+        return Number(n.toFixed(2)).toString();
+      }
+
+      function getGraphPalette() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        return isDark
+          ? {
+              axis: "#e2e8f0",
+              grid: "#1e293b",
+              label: "#94a3b8",
+              curveQuad: "#60a5fa",
+              curveLin: "#34d399",
+              secant: "#f87171",
+              boundary: "#fbbf24",
+              pointFill: "#111827",
+              pointStroke: "#f87171",
+              pointText: "#f1f5f9",
+            }
+          : {
+              axis: "#0f172a",
+              grid: "#e2e8f0",
+              label: "#475569",
+              curveQuad: "#1d4ed8",
+              curveLin: "#059669",
+              secant: "#dc2626",
+              boundary: "#d97706",
+              pointFill: "#ffffff",
+              pointStroke: "#dc2626",
+              pointText: "#0f172a",
+            };
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const isDark = theme === "dark";
+        el.themeIcon.textContent = isDark ? "☀️" : "🌙";
+        el.themeLabel.textContent = isDark ? "ライト" : "ダーク";
+        try {
+          localStorage.setItem("math-lab-theme", theme);
+        } catch (_) {}
+      }
+
+      let dragState = null;
+
+      function getCanvasMetrics() {
+        const rect = el.canvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width);
+        const h = Math.max(240, rect.height);
+        const pad = 32;
+        const plotW = w - pad * 2;
+        const plotH = h - pad * 2;
+        const range = state.range;
+        const xMin = state.centerX - range;
+        const xMax = state.centerX + range;
+        const yMin = state.centerY - range * 1.4;
+        const yMax = state.centerY + range * 1.4;
+        return {
+          rect,
+          w,
+          h,
+          pad,
+          plotW,
+          plotH,
+          range,
+          xMin,
+          xMax,
+          yMin,
+          yMax,
+          toPxX: (x) => pad + ((x - xMin) / (xMax - xMin)) * plotW,
+          toPxY: (y) => pad + ((yMax - y) / (yMax - yMin)) * plotH,
+          toMathX: (px) => xMin + ((px - pad) / plotW) * (xMax - xMin),
+        };
+      }
+
+      function drawGraph() {
+        const canvas = el.canvas;
+        const m = getCanvasMetrics();
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.round(m.w * dpr);
+        const targetH = Math.round(m.h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const { w, h, pad, plotW, plotH, xMin, xMax, yMin, yMax, toPxX, toPxY } = m;
+        const palette = getGraphPalette();
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Grid
+        const gridStepX = m.range <= 8 ? 1 : 2;
+        const gridStepY = m.range <= 8 ? 2 : 5;
+
+        for (let i = Math.ceil(xMin / gridStepX) * gridStepX; i <= xMax + 1e-6; i += gridStepX) {
+          const val = Math.round(i * 100) / 100;
+          const px = toPxX(val);
+          if (px < pad - 0.5 || px > w - pad + 0.5) continue;
+          ctx.strokeStyle = val === 0 ? palette.axis : palette.grid;
+          ctx.lineWidth = val === 0 ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.moveTo(px, pad);
+          ctx.lineTo(px, h - pad);
+          ctx.stroke();
+        }
+
+        for (let i = Math.ceil(yMin / gridStepY) * gridStepY; i <= yMax + 1e-6; i += gridStepY) {
+          const val = Math.round(i * 100) / 100;
+          const py = toPxY(val);
+          if (py < pad - 0.5 || py > h - pad + 0.5) continue;
+          ctx.strokeStyle = val === 0 ? palette.axis : palette.grid;
+          ctx.lineWidth = val === 0 ? 1.8 : 1;
+          ctx.beginPath();
+          ctx.moveTo(pad, py);
+          ctx.lineTo(w - pad, py);
+          ctx.stroke();
+        }
+
+        // Axes
+        if (xMin <= 0 && xMax >= 0) {
+          ctx.strokeStyle = palette.axis;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(toPxX(0), pad);
+          ctx.lineTo(toPxX(0), h - pad);
+          ctx.stroke();
+        }
+        if (yMin <= 0 && yMax >= 0) {
+          ctx.strokeStyle = palette.axis;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pad, toPxY(0));
+          ctx.lineTo(w - pad, toPxY(0));
+          ctx.stroke();
+        }
+
+        // Labels
+        ctx.fillStyle = palette.label;
+        ctx.font = "11px ui-monospace, monospace";
+        const xAxisY = Math.max(pad + 2, Math.min(h - pad - 14, toPxY(0) + 4));
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let i = Math.ceil(xMin); i <= xMax; i += 1) {
+          if (i < 0 || i === 0) continue;
+          if (m.range > 8 && i % 2 !== 0) continue;
+          const px = toPxX(i);
+          if (px < pad + 10 || px > w - pad - 10) continue;
+          ctx.fillText(String(i), px, xAxisY);
+        }
+
+        const yAxisX = Math.max(pad + 22, Math.min(w - pad - 4, toPxX(0) - 5));
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let i = Math.ceil(yMin / gridStepY) * gridStepY; i <= yMax; i += gridStepY) {
+          if (i <= 0) continue;
+          const py = toPxY(i);
+          if (py < pad + 8 || py > h - pad - 8) continue;
+          ctx.fillText(String(i), yAxisX, py);
+        }
+
+        // Clip plot region
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad, pad, plotW, plotH);
+        ctx.clip();
+
+        // Boundary line at t = 5
+        if (state.showBoundary && 5 >= xMin && 5 <= xMax) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = palette.boundary;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(toPxX(5), pad);
+          ctx.lineTo(toPxX(5), h - pad);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = palette.boundary;
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText("境界 t=5", toPxX(5) + 4, pad + 4);
+        }
+
+        // Curve 0 <= t <= 5
+        ctx.strokeStyle = palette.curveQuad;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        let started = false;
+        const qStart = Math.max(0, xMin);
+        const qEnd = Math.min(5, xMax);
+        if (qEnd > qStart) {
+          for (let i = 0; i <= 120; i++) {
+            const t = qStart + (i / 120) * (qEnd - qStart);
+            const y = evalY(t);
+            const px = toPxX(t);
+            const py = toPxY(y);
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Line t > 5
+        ctx.strokeStyle = palette.curveLin;
+        ctx.lineWidth = 2.8;
+        const lStart = Math.max(5, xMin);
+        const lEnd = xMax;
+        if (lEnd > lStart) {
+          ctx.beginPath();
+          ctx.moveTo(toPxX(lStart), toPxY(evalY(lStart)));
+          ctx.lineTo(toPxX(lEnd), toPxY(evalY(lEnd)));
+          ctx.stroke();
+        }
+
+        // Points A and B
+        const t1 = state.t1;
+        const t2 = state.t2;
+        const y1 = evalY(t1);
+        const y2 = evalY(t2);
+        const px1 = toPxX(t1);
+        const py1 = toPxY(y1);
+        const px2 = toPxX(t2);
+        const py2 = toPxY(y2);
+
+        // Right triangle
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = palette.curveQuad;
+        ctx.beginPath();
+        ctx.moveTo(px1, py1);
+        ctx.lineTo(px2, py1);
+        ctx.stroke();
+
+        ctx.strokeStyle = palette.secant;
+        ctx.beginPath();
+        ctx.moveTo(px2, py1);
+        ctx.lineTo(px2, py2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Secant line
+        ctx.strokeStyle = palette.secant;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        const slope = (y2 - y1) / (t2 - t1);
+        ctx.moveTo(toPxX(xMin), toPxY(y1 + slope * (xMin - t1)));
+        ctx.lineTo(toPxX(xMax), toPxY(y1 + slope * (xMax - t1)));
+        ctx.stroke();
+
+        function drawFracPart(x, y, f, textColor) {
+          const isNeg = f.n < 0;
+          const absN = Math.abs(f.n);
+          ctx.fillStyle = textColor;
+          if (f.d === 1) {
+            const txt = (isNeg ? "−" : "") + String(absN);
+            ctx.font = "bold 12px ui-monospace, monospace";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(txt, x, y);
+            return ctx.measureText(txt).width;
+          }
+          let curX = x;
+          if (isNeg) {
+            ctx.font = "bold 12px ui-monospace, monospace";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText("−", curX, y);
+            curX += ctx.measureText("−").width + 1;
+          }
+          ctx.font = "bold 10px ui-monospace, monospace";
+          const numStr = String(absN);
+          const denStr = String(f.d);
+          const fracW = Math.max(ctx.measureText(numStr).width, ctx.measureText(denStr).width) + 4;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(numStr, curX + fracW / 2, y - 1);
+          ctx.textBaseline = "top";
+          ctx.fillText(denStr, curX + fracW / 2, y + 2);
+          ctx.strokeStyle = textColor;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(curX, y);
+          ctx.lineTo(curX + fracW, y);
+          ctx.stroke();
+          return (curX - x) + fracW;
+        }
+
+        function drawPoint(px, py, name, xFrac, yFrac, isActive) {
+          if (isActive) {
+            ctx.fillStyle = "rgba(220, 38, 38, 0.18)";
+            ctx.beginPath();
+            ctx.arc(px, py, 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = palette.pointFill;
+          ctx.strokeStyle = palette.pointStroke;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          let lx = px + 10;
+          const ly = py - 16 < pad + 12 ? py + 18 : py - 16;
+          if (lx > w - pad - 90) lx = px - 92;
+
+          ctx.fillStyle = palette.pointText;
+          ctx.font = "bold 12px ui-monospace, monospace";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          const prefix = `${name}(`;
+          ctx.fillText(prefix, lx, ly);
+          lx += ctx.measureText(prefix).width;
+          lx += drawFracPart(lx, ly, xFrac, palette.pointText);
+          ctx.font = "bold 12px ui-monospace, monospace";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(", ", lx, ly);
+          lx += ctx.measureText(", ").width;
+          lx += drawFracPart(lx, ly, yFrac, palette.pointText);
+          ctx.font = "bold 12px ui-monospace, monospace";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(")", lx, ly);
+        }
+
+        drawPoint(px1, py1, "A", toExactFrac(t1), evalYFrac(t1), dragState && dragState.type === "point" && dragState.key === "t1");
+        drawPoint(px2, py2, "B", toExactFrac(t2), evalYFrac(t2), dragState && dragState.type === "point" && dragState.key === "t2");
+
+        ctx.restore();
+      }
+
+      function updateCalculations() {
+        const { t1, t2 } = state;
+        const yf1 = evalYFrac(t1);
+        const yf2 = evalYFrac(t2);
+        const t1f = toExactFrac(t1);
+        const t2f = toExactFrac(t2);
+        const dtf = subFrac(t2f, t1f);
+        const dyf = subFrac(yf2, yf1);
+        const ratef = divFrac(dyf, dtf);
+
+        el.calcLead.innerHTML = `<em>t</em> が <strong>${renderFracHtml(t1f)}</strong> 秒後から <strong>${renderFracHtml(t2f)}</strong> 秒後までの平均の速さ（＝変化の割合）`;
+        el.calcCoords.innerHTML = `<span>A(${renderFracHtml(t1f)}, ${renderFracHtml(yf1)})</span><span>B(${renderFracHtml(t2f)}, ${renderFracHtml(yf2)})</span>`;
+
+        el.calcFormula.innerHTML = `
+          <span class="math-frac">
+            <span class="num">${renderFracHtml(yf2)} − ${renderFracHtml(yf1)}</span>
+            <span class="den">${renderFracHtml(t2f)} − ${renderFracHtml(t1f)}</span>
+          </span>
+          <span style="font-size: 1.1rem;">＝</span>
+          <span class="calc-answer">秒速 ${renderFracHtml(ratef)} m</span>
+        `;
+
+        el.valS.textContent = fmtNum(t1);
+      }
+
+      function updateExplanation() {
+        const q = state.activeQ;
+        el.sStepper.classList.toggle("visible", q === 3);
+
+        if (q === 1) {
+          el.explainCard.innerHTML = `
+            <h3>(1) の考え方：0 ≦ <em>t</em> ≦ 5 の式を使う</h3>
+            <p>「平均の速さ」とは、グラフにおける <strong>変化の割合</strong> と同じ意味です。</p>
+            <p>0秒後から3秒後まではどちらも <strong>0 ≦ <em>t</em> ≦ 5</strong> の範囲なので、<em>y</em> ＝ <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span><em>t</em>² に代入します。</p>
+            <p>・<em>t</em>＝0 のとき <em>y</em>＝0<br>・<em>t</em>＝3 のとき <em>y</em>＝<span class="inline-frac"><span class="num">1</span><span class="den">3</span></span> × 3² ＝ 3</p>
+            <p>よって変化の割合は (3 − 0) ÷ (3 − 0) ＝ <strong>秒速 1 m</strong> です。（公式 <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span>(0＋3) ＝ 1 でも求められます）</p>
+          `;
+        } else if (q === 2) {
+          el.explainCard.innerHTML = `
+            <h3>(2) の考え方：境界 <em>t</em> ＝ 5 をまたぐことに注意！</h3>
+            <p>3秒後は <strong>0 ≦ <em>t</em> ≦ 5</strong> の式、6秒後は <strong><em>t</em> ＞ 5</strong> の式を使います。式が途中で切り替わるため、必ずそれぞれ代入して定義どおり計算します。</p>
+            <p>・<em>t</em>＝3 のとき <em>y</em> ＝ <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span> × 3² ＝ 3<br>
+               ・<em>t</em>＝6 のとき <em>y</em> ＝ <span class="inline-frac"><span class="num">10</span><span class="den">3</span></span> × 6 − <span class="inline-frac"><span class="num">25</span><span class="den">3</span></span> ＝ <span class="inline-frac"><span class="num">35</span><span class="den">3</span></span></p>
+            <p>よって平均の速さは (<span class="inline-frac"><span class="num">35</span><span class="den">3</span></span> − 3) ÷ (6 − 3) ＝ <strong>秒速 <span class="inline-frac"><span class="num">26</span><span class="den">9</span></span> m</strong> です。</p>
+          `;
+        } else {
+          el.explainCard.innerHTML = `
+            <h3>(3) の考え方：3つの区間に場合分けして調べる</h3>
+            <div class="case-block miss">
+              <strong>① 0 ≦ <em>s</em> ≦ 4 のとき（どちらも放物線）</strong><br>
+              変化の割合は <span class="inline-frac"><span class="num">1</span><span class="den">3</span></span>(<em>s</em> ＋ <em>s</em>＋1) ＝ <span class="inline-frac"><span class="num">2<em>s</em>＋1</span><span class="den">3</span></span>。<br>
+              これが <span class="inline-frac"><span class="num">13</span><span class="den">4</span></span> になるとすると <em>s</em> ＝ <span class="inline-frac"><span class="num">35</span><span class="den">8</span></span>（4より大きいので不適）。
+            </div>
+            <div class="case-block miss">
+              <strong>② <em>s</em> ＞ 5 のとき（どちらも直線）</strong><br>
+              一次関数なので平均の速さはつねに <span class="inline-frac"><span class="num">10</span><span class="den">3</span></span> となり、<span class="inline-frac"><span class="num">13</span><span class="den">4</span></span> にはなりません。
+            </div>
+            <div class="case-block hit">
+              <strong>③ 4 ＜ <em>s</em> ≦ 5 のとき（<em>t</em> ＝ 5 をまたぐ！）</strong><br>
+              <em>t</em>＝<em>s</em> のとき <em>y</em>＝<span class="inline-frac"><span class="num">1</span><span class="den">3</span></span><em>s</em>²、<em>t</em>＝<em>s</em>＋1 のとき <em>y</em>＝<span class="inline-frac"><span class="num">10(<em>s</em>＋1)−25</span><span class="den">3</span></span>。<br>
+              増加量の比が <span class="inline-frac"><span class="num">13</span><span class="den">4</span></span> より 4<em>s</em>² − 40<em>s</em> ＋ 99 ＝ 0 → (2<em>s</em>−9)(2<em>s</em>−11) ＝ 0。<br>
+              4 ＜ <em>s</em> ≦ 5 を満たすのは <strong><em>s</em> ＝ <span class="inline-frac"><span class="num">9</span><span class="den">2</span></span></strong>（4.5）です！
+            </div>
+          `;
+        }
+      }
+
+      function render() {
+        updateCalculations();
+        updateExplanation();
+        drawGraph();
+      }
+
+      // Tabs for (1), (2), (3)
+      el.stepTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          el.stepTabs.forEach((t) => t.setAttribute("aria-selected", "false"));
+          tab.setAttribute("aria-selected", "true");
+          const q = Number(tab.dataset.q);
+          state.activeQ = q;
+          if (q === 1) {
+            state.t1 = 0;
+            state.t2 = 3;
+          } else if (q === 2) {
+            state.t1 = 3;
+            state.t2 = 6;
+          } else {
+            state.t1 = 4.5;
+            state.t2 = 5.5;
+          }
+          render();
+        });
+      });
+
+      // Stepper for (3)
+      function shiftS(delta) {
+        const next = Math.max(0, Math.min(7, state.t1 + delta));
+        state.t1 = next;
+        state.t2 = next + 1;
+        render();
+      }
+      el.btnSMinus.addEventListener("click", () => shiftS(-0.5));
+      el.btnSPlus.addEventListener("click", () => shiftS(0.5));
+
+      // Pointer drag & pan
+      function hitTestPoint(clientX, clientY) {
+        const m = getCanvasMetrics();
+        const px = clientX - m.rect.left;
+        const py = clientY - m.rect.top;
+        const clampY = (y) => Math.max(m.pad, Math.min(m.h - m.pad, y));
+        const d1 = Math.hypot(px - m.toPxX(state.t1), py - clampY(m.toPxY(evalY(state.t1))));
+        const d2 = Math.hypot(px - m.toPxX(state.t2), py - clampY(m.toPxY(evalY(state.t2))));
+        const threshold = 28;
+        if (d1 <= threshold && d1 <= d2) return "t1";
+        if (d2 <= threshold) return "t2";
+        return null;
+      }
+
+      el.canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        el.canvas.setPointerCapture(e.pointerId);
+        const hit = hitTestPoint(e.clientX, e.clientY);
+        if (hit) {
+          dragState = { type: "point", key: hit };
+          el.canvas.style.cursor = "grabbing";
+          drawGraph();
+        } else {
+          dragState = {
+            type: "pan",
+            startX: e.clientX,
+            startY: e.clientY,
+            startCenterX: state.centerX,
+            startCenterY: state.centerY,
+          };
+          el.canvas.style.cursor = "grabbing";
+        }
+      });
+
+      el.canvas.addEventListener("pointermove", (e) => {
+        if (!dragState) {
+          el.canvas.style.cursor = hitTestPoint(e.clientX, e.clientY) ? "grab" : "move";
+          return;
+        }
+        const m = getCanvasMetrics();
+        if (dragState.type === "point") {
+          const px = e.clientX - m.rect.left;
+          let nextT = Math.round(m.toMathX(px) * 2) / 2; // 0.5秒刻みにスナップ
+          nextT = Math.max(0, Math.min(12, nextT));
+          const otherKey = dragState.key === "t1" ? "t2" : "t1";
+          if (nextT === state[otherKey]) return;
+          if (state[dragState.key] !== nextT) {
+            state[dragState.key] = nextT;
+            if (state.activeQ === 3) {
+              state.t2 = state.t1 + 1;
+            }
+            render();
+          }
+        } else {
+          const dxPx = e.clientX - dragState.startX;
+          const dyPx = e.clientY - dragState.startY;
+          state.centerX = dragState.startCenterX - (dxPx / m.plotW) * (m.xMax - m.xMin);
+          state.centerY = dragState.startCenterY + (dyPx / m.plotH) * (m.yMax - m.yMin);
+          drawGraph();
+        }
+      });
+
+      function stopDrag(e) {
+        if (!dragState) return;
+        const wasPoint = dragState.type === "point";
+        dragState = null;
+        el.canvas.style.cursor = hitTestPoint(e.clientX, e.clientY) ? "grab" : "move";
+        if (wasPoint) drawGraph();
+      }
+
+      el.canvas.addEventListener("pointerup", stopDrag);
+      el.canvas.addEventListener("pointercancel", stopDrag);
+
+      // Zoom
+      function setZoomRange(nextRange) {
+        state.range = Math.min(20, Math.max(3, nextRange));
+        drawGraph();
+      }
+
+      el.canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          setZoomRange(state.range + (e.deltaY > 0 ? 1 : -1));
+        },
+        { passive: false }
+      );
+      el.zoomInBtn.addEventListener("click", () => setZoomRange(state.range - 1));
+      el.zoomOutBtn.addEventListener("click", () => setZoomRange(state.range + 1));
+      el.zoomResetBtn.addEventListener("click", () => {
+        state.centerX = 4;
+        state.centerY = 6;
+        setZoomRange(7);
+      });
+
+      el.toggleBoundary.addEventListener("change", (e) => {
+        state.showBoundary = e.target.checked;
+        drawGraph();
+      });
+
+      // Theme init
+      el.themeToggle.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") || "light";
+        applyTheme(current === "dark" ? "light" : "dark");
+        drawGraph();
+      });
+
+      let initialTheme = "light";
+      try {
+        const saved = localStorage.getItem("math-lab-theme");
+        if (saved === "dark" || saved === "light") initialTheme = saved;
+        else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) initialTheme = "dark";
+      } catch (_) {}
+      applyTheme(initialTheme);
+
+      window.addEventListener("resize", drawGraph);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
