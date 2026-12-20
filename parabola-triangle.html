@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>放物線と三角形の面積</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root {
+    --font-jp: "BIZ UDPMincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+    --font-math: "Century", "Times New Roman", "BIZ UDPMincho", "Yu Mincho", serif;
+    --font-var: "Century", "Times New Roman", serif;
+
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-sub: #f9fafc;
+    --surface-hover: #eef2f9;
+    --canvas-bg: #ffffff;
+    --line: #dce2ee;
+    --row-line: #edf0f6;
+    --track: #eef1f7;
+    --ink: #1a2333;
+    --muted: #5a667a;
+    --quad: #6c3ce9;
+    --blue: #1d5fd1;
+    --amber: #d98800;
+    --coral: #c93b3b;
+    --emerald: #0f8a5f;
+    --orange: #d96414;
+    --primary-bg: #f3fbf8;
+    --primary-hover: #e3f5ee;
+    --orange-bg: #fff8f2;
+    --orange-hover: #ffeedf;
+    --orange-text: #b94e07;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f141f;
+    --surface: #182032;
+    --surface-sub: #1e283e;
+    --surface-hover: #273452;
+    --canvas-bg: #141926;
+    --line: #2a354d;
+    --row-line: #243047;
+    --track: #232f46;
+    --ink: #f1f5fc;
+    --muted: #9aa8c2;
+    --quad: #b388ff;
+    --blue: #5cc8ff;
+    --amber: #ffd166;
+    --coral: #ff7a7a;
+    --emerald: #5ce69a;
+    --orange: #ff9f43;
+    --primary-bg: rgba(92, 230, 154, 0.12);
+    --primary-hover: rgba(92, 230, 154, 0.22);
+    --orange-bg: rgba(255, 159, 67, 0.12);
+    --orange-hover: rgba(255, 159, 67, 0.22);
+    --orange-text: #ffb166;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-jp);
+    line-height: 1.5;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .app {
+    height: 100vh;
+    width: 100%;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .portal-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.84rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+
+  .portal-link:hover {
+    background: var(--surface-hover);
+    border-color: var(--muted);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .range-bar {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .range-btn {
+    border: none;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+    padding: 5px 12px;
+    font-size: 0.88rem;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .range-btn:last-child {
+    border-right: none;
+  }
+
+  .range-btn:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+
+  .range-btn.active {
+    background: var(--quad);
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  [data-theme="dark"] .range-btn.active {
+    color: #111622;
+  }
+
+  .theme-btn {
+    font-size: 0.86rem;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .theme-btn:hover {
+    background: var(--surface-hover);
+  }
+
+  .math {
+    font-family: var(--font-math);
+    white-space: nowrap;
+  }
+
+  .var {
+    font-family: var(--font-var);
+    font-style: italic;
+  }
+
+  /* 分数：分子・分母を縮小せず周囲と同じ font-size (1em) に統一 */
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.12;
+    margin: 0 0.12em;
+    font-family: var(--font-math);
+    font-size: 1em;
+  }
+
+  .frac-num,
+  .frac-den {
+    display: block;
+    font-size: 1em;
+    padding: 0 0.24em;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .frac-num {
+    padding-bottom: 0.06em;
+    border-bottom: 1.4px solid currentColor;
+  }
+
+  .frac-den {
+    padding-top: 0.06em;
+  }
+
+  /* 根号 */
+  .sqrt {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: baseline;
+    font-family: var(--font-math);
+  }
+
+  .sqrt-sign {
+    width: 0.58em;
+    display: inline-block;
+    flex-shrink: 0;
+    margin-right: -0.02em;
+  }
+
+  .sqrt-sign svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .sqrt-body {
+    border-top: 1.4px solid currentColor;
+    padding: 0.04em 0.10em 0 0.05em;
+    line-height: 1.05;
+  }
+
+  /* 答えは枠で囲まず文字色と太字のみで表示 */
+  .ans-text {
+    color: var(--emerald);
+    font-weight: 700;
+  }
+
+  .layout {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .stage {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    background: var(--canvas-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .zoom-tools {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+    opacity: 0.9;
+    z-index: 2;
+  }
+
+  .zoom-tools:hover {
+    opacity: 1;
+  }
+
+  .zoom-tools button {
+    border: none;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+    padding: 3px 9px;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .zoom-tools button:last-child {
+    border-right: none;
+  }
+
+  .zoom-tools button:hover {
+    background: var(--surface-hover);
+  }
+
+  .canvas-wrap:active {
+    cursor: grabbing;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .controls {
+    flex-shrink: 0;
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+  }
+
+  .range-tag {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .t-readout {
+    font-family: var(--font-math);
+    font-weight: 700;
+    min-width: 72px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    cursor: pointer;
+    height: 20px;
+    margin: 0;
+  }
+
+  .action-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  button {
+    font-family: var(--font-jp);
+    font-size: 0.86rem;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface-sub);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  button:hover {
+    background: var(--surface-hover);
+    border-color: var(--muted);
+  }
+
+  button.primary {
+    border-color: var(--emerald);
+    color: var(--emerald);
+    background: var(--primary-bg);
+  }
+
+  button.primary:hover {
+    background: var(--primary-hover);
+  }
+
+  button.accent-orange {
+    border-color: var(--orange);
+    color: var(--orange-text);
+    background: var(--orange-bg);
+  }
+
+  button.accent-orange:hover {
+    background: var(--orange-hover);
+  }
+
+  button.active-play {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+
+  [data-theme="dark"] button.active-play {
+    color: #0e1420;
+    font-weight: 700;
+  }
+
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+
+  .toggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .toggles input[type="checkbox"] {
+    accent-color: var(--blue);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .rail {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .readout-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.94rem;
+  }
+
+  .readout-table td {
+    padding: 5px 2px;
+    border-bottom: 1px solid var(--row-line);
+    vertical-align: middle;
+  }
+
+  .readout-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .readout-table td.val {
+    text-align: right;
+    font-family: var(--font-math);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .bars {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 40px;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.84rem;
+  }
+
+  .bar-track {
+    height: 10px;
+    background: var(--track);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.05s linear;
+  }
+
+  .bar-num {
+    font-family: var(--font-math);
+    text-align: right;
+    font-weight: 700;
+  }
+
+  .status-line {
+    min-height: 1.4em;
+    margin-top: 6px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .status-line.hit-eq {
+    color: var(--emerald);
+  }
+
+  .status-line.hit-half {
+    color: var(--coral);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1.5px solid var(--line);
+    margin-bottom: 10px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding: 6px 4px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: -1.5px;
+  }
+
+  .tab-btn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .tab-btn.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    font-weight: 700;
+  }
+
+  .tab-pane {
+    display: none;
+    font-size: 0.96rem;
+    line-height: 1.75;
+  }
+
+  .tab-pane.active {
+    display: block;
+  }
+
+  .eq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ans-line {
+    margin-top: 8px;
+    font-size: 1.04rem;
+  }
+
+  @media (max-width: 860px) {
+    .app {
+      height: auto;
+      min-height: 100vh;
+      overflow: visible;
+    }
+
+    .layout {
+      grid-template-columns: 1fr;
+    }
+
+    .canvas-wrap {
+      flex: none;
+      height: 62vh;
+      min-height: 360px;
+    }
+
+    .rail {
+      overflow-y: visible;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand-left">
+      <a href="index.html" class="portal-link">🏠 ポータル</a>
+      <h1>放物線と三角形の面積</h1>
+    </div>
+    <div class="header-right">
+      <div class="range-bar" role="group" aria-label="点Pの範囲">
+        <button class="range-btn" type="button" data-range="oa">OA上</button>
+        <button class="range-btn active" type="button" data-range="ob">OB上</button>
+        <button class="range-btn" type="button" data-range="all">放物線上</button>
+        <button class="range-btn" type="button" data-range="parallel">平行線上</button>
+      </div>
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="テーマ切替">🌙 ダーク</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左：グラフ（画面の主役） -->
+    <section class="panel stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="graphCanvas"></canvas>
+        <div class="zoom-tools" id="zoomTools">
+          <button id="zoomOutBtn" type="button" title="縮小">−</button>
+          <button id="zoomResetBtn" type="button" title="リセット">↺</button>
+          <button id="zoomInBtn" type="button" title="拡大">+</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="slider-row">
+          <span class="range-tag" id="rangeLabel">OB上：<span class="math">0 &lt; <span class="var">x</span> &lt; 5</span></span>
+          <input type="range" id="tSlider" min="0.05" max="4.95" step="0.005" value="2.00" aria-label="点Pのx座標">
+          <span class="t-readout" id="tReadout"><span class="var">x</span> = 2.00</span>
+        </div>
+
+        <div class="action-strip">
+          <div class="btn-row">
+            <button id="playBtn" type="button">▶ 自動</button>
+            <button id="jumpQ2" class="primary" type="button">② <span class="math"><span class="var">x</span> = 3</span></button>
+            <button id="jumpQ3" class="accent-orange" type="button">
+              ③
+              <span class="frac">
+                <span class="frac-num">3 + <span class="sqrt"><span class="sqrt-sign"><svg viewBox="0 0 12 22" preserveAspectRatio="none"><polyline points="0.5,12.5 3,11 5.8,21 11.8,0.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/></svg></span><span class="sqrt-body">29</span></span></span>
+                <span class="frac-den">2</span>
+              </span>
+            </button>
+            <button id="jumpOA" class="accent-orange" type="button">
+              OA半分
+              <span class="frac">
+                <span class="frac-num">3 − <span class="sqrt"><span class="sqrt-sign"><svg viewBox="0 0 12 22" preserveAspectRatio="none"><polyline points="0.5,12.5 3,11 5.8,21 11.8,0.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/></svg></span><span class="sqrt-body">29</span></span></span>
+                <span class="frac-den">2</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="toggles">
+            <label><input type="checkbox" id="chkParallel" checked> 平行線</label>
+            <label><input type="checkbox" id="chkIntercept" checked> 切片差</label>
+            <label><input type="checkbox" id="chkRef2"> <span class="math"><span class="var">y</span> = 3<span class="var">x</span></span></label>
+            <label><input type="checkbox" id="chkRef3"> <span class="math"><span class="var">y</span> = 3<span class="var">x</span> + 5</span></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右：最小限の数値・要点式 -->
+    <aside class="rail">
+      <section class="panel">
+        <table class="readout-table">
+          <tr>
+            <td class="math">P</td>
+            <td class="val" id="valP">(2.00, 4.00)</td>
+          </tr>
+          <tr>
+            <td class="math" style="color: var(--blue);">△AOB</td>
+            <td class="val" style="color: var(--blue);">35.00</td>
+          </tr>
+          <tr>
+            <td class="math" id="lblAreaP" style="color: var(--amber);">△APB</td>
+            <td class="val" id="valAreaP" style="color: var(--amber);">42.00</td>
+          </tr>
+          <tr>
+            <td>平行線</td>
+            <td class="val" id="valLineEq"><span class="var">y</span> = 3<span class="var">x</span> − 2.00</td>
+          </tr>
+          <tr>
+            <td>切片差 <span class="math">|10 − <span class="var">k</span>|</span></td>
+            <td class="val" id="valDiff">12.00</td>
+          </tr>
+        </table>
+
+        <div class="bars">
+          <div class="bar-row">
+            <span class="math" style="color: var(--blue);">△AOB</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: 77.78%; background: var(--blue);"></div>
+            </div>
+            <span class="bar-num" style="color: var(--blue);">35.0</span>
+          </div>
+          <div class="bar-row">
+            <span class="math" id="barPLabel" style="color: var(--amber);">△APB</span>
+            <div class="bar-track">
+              <div class="bar-fill" id="barPFill" style="width: 93.33%; background: var(--amber);"></div>
+            </div>
+            <span class="bar-num" id="barPNum" style="color: var(--amber);">42.0</span>
+          </div>
+        </div>
+
+        <div class="status-line" id="statusLine"></div>
+      </section>
+
+      <section class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" type="button" data-tab="prob">問題</button>
+          <button class="tab-btn" type="button" data-tab="q1">①</button>
+          <button class="tab-btn" type="button" data-tab="q2">②</button>
+          <button class="tab-btn" type="button" data-tab="q3">③</button>
+        </div>
+
+        <div class="tab-pane active" id="tab-prob">
+          <div class="eq-list">
+            <div><span class="math"><span class="var">y</span> = <span class="var">ax</span><sup>2</sup></span>，<span class="math"><span class="var">y</span> = 3<span class="var">x</span> + <span class="var">b</span></span></div>
+            <div>交点 <span class="math">A(−2, 4)</span>，<span class="math">B</span></div>
+            <div id="probRangeNote" style="font-size: 0.86em; color: var(--muted);">点 <span class="math">P</span>：OB上</div>
+            <div style="margin-top: 2px;">① <span class="math"><span class="var">a</span>, <span class="var">b</span></span></div>
+            <div>② <span class="math">△AOB = △APB</span> の <span class="math">P</span></div>
+            <div>③ <span class="math">△AOB = 2△APB</span> の <span class="math">P</span> の <span class="var">x</span></div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-q1">
+          <div class="eq-list math">
+            <div>A(−2, 4) を代入</div>
+            <div>4 = 4<span class="var">a</span>　→　<span class="var">a</span> = 1</div>
+            <div>4 = −6 + <span class="var">b</span>　→　<span class="var">b</span> = 10</div>
+            <div><span class="var">x</span><sup>2</sup> = 3<span class="var">x</span> + 10　→　B(5, 25)</div>
+            <div class="ans-line"><span class="ans-text"><span class="var">a</span> = 1，<span class="var">b</span> = 10</span></div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab-q2"></div>
+
+        <div class="tab-pane" id="tab-q3"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_VIEW = { xMin: -3.3, xMax: 6.2, yMin: -2.8, yMax: 28.5 };
+  const ALL_VIEW = { xMin: -4.5, xMax: 7.6, yMin: -3.5, yMax: 44.0 };
+  const view = { ...DEFAULT_VIEW };
+
+  const RANGES = {
+    oa: {
+      min: -1.95,
+      max: -0.05,
+      arcMin: -2.0,
+      arcMax: 0.0,
+      defaultT: -1.0,
+      labelHtml: 'OA上：<span class="math">−2 &lt; <span class="var">x</span> &lt; 0</span>',
+    },
+    ob: {
+      min: 0.05,
+      max: 4.95,
+      arcMin: 0.0,
+      arcMax: 5.0,
+      defaultT: 2.0,
+      labelHtml: 'OB上：<span class="math">0 &lt; <span class="var">x</span> &lt; 5</span>',
+    },
+    all: {
+      min: -4.2,
+      max: 7.0,
+      arcMin: -4.5,
+      arcMax: Math.sqrt(ALL_VIEW.yMax),
+      defaultT: 2.0,
+      labelHtml: '放物線上',
+    },
+    parallel: {
+      min: -2.4,
+      max: 4.8,
+      arcMin: -3.15,
+      arcMax: Math.sqrt(DEFAULT_VIEW.yMax),
+      defaultT: 1.5,
+      labelHtml: '平行線上',
+    },
+  };
+
+  const T_EQ = 3.0;
+  const T_EQ_O = 0.0;
+  const T_EQ_OUT_L = (3 - Math.sqrt(89)) / 2;   // ≈ -3.21699 (y = 3x + 20)
+  const T_EQ_OUT_R = (3 + Math.sqrt(89)) / 2;   // ≈  6.21699 (y = 3x + 20)
+  const T_HALF_OB = (3 + Math.sqrt(29)) / 2;    // ≈  4.19258 (y = 3x + 5)
+  const T_HALF_OA = (3 - Math.sqrt(29)) / 2;    // ≈ -1.19258 (y = 3x + 5)
+  const T_HALF_OUT_L = (3 - Math.sqrt(69)) / 2; // ≈ -2.65331 (y = 3x + 15)
+  const T_HALF_OUT_R = (3 + Math.sqrt(69)) / 2; // ≈  5.65331 (y = 3x + 15)
+  const AREA_AOB = 35.0;
+
+  const canvas = document.getElementById("graphCanvas");
+  const wrap = document.getElementById("canvasWrap");
+  const zoomTools = document.getElementById("zoomTools");
+  const zoomInBtn = document.getElementById("zoomInBtn");
+  const zoomOutBtn = document.getElementById("zoomOutBtn");
+  const zoomResetBtn = document.getElementById("zoomResetBtn");
+  const ctx = canvas.getContext("2d");
+
+  const themeBtn = document.getElementById("themeBtn");
+  const rangeBtns = document.querySelectorAll(".range-btn");
+  const rangeLabel = document.getElementById("rangeLabel");
+
+  const tSlider = document.getElementById("tSlider");
+  const tReadout = document.getElementById("tReadout");
+  const playBtn = document.getElementById("playBtn");
+  const jumpQ2 = document.getElementById("jumpQ2");
+  const jumpQ3 = document.getElementById("jumpQ3");
+  const jumpOA = document.getElementById("jumpOA");
+  const probRangeNote = document.getElementById("probRangeNote");
+  const tabQ2 = document.getElementById("tab-q2");
+  const tabQ3 = document.getElementById("tab-q3");
+
+  const chkParallel = document.getElementById("chkParallel");
+  const chkIntercept = document.getElementById("chkIntercept");
+  const chkRef2 = document.getElementById("chkRef2");
+  const chkRef3 = document.getElementById("chkRef3");
+
+  const valP = document.getElementById("valP");
+  const lblAreaP = document.getElementById("lblAreaP");
+  const valAreaP = document.getElementById("valAreaP");
+  const valLineEq = document.getElementById("valLineEq");
+  const valDiff = document.getElementById("valDiff");
+  const barPLabel = document.getElementById("barPLabel");
+  const barPFill = document.getElementById("barPFill");
+  const barPNum = document.getElementById("barPNum");
+  const statusLine = document.getElementById("statusLine");
+
+  let rangeMode = "ob";
+  let t = 2.0;
+  let parallelK = 0.0;
+  let width = 800;
+  let height = 600;
+  const pad = { left: 42, right: 26, top: 24, bottom: 28 };
+
+  let autoPlayId = null;
+  let autoDir = 1;
+  let animId = null;
+  let lastFrameTime = null;
+  let dragging = false;
+  let panning = false;
+  let panStart = null;
+
+  function isDark() {
+    return document.documentElement.getAttribute("data-theme") === "dark";
+  }
+
+  function getPalette() {
+    if (isDark()) {
+      return {
+        grid: "#222b3f",
+        axis: "#8a98b3",
+        ink: "#f1f5fc",
+        muted: "#9aa8c2",
+        halo: "rgba(20, 25, 38, 0.92)",
+        quad: "#b388ff",
+        quadDim: "rgba(179, 136, 255, 0.28)",
+        blue: "#5cc8ff",
+        amber: "#ffd166",
+        coral: "#ff7a7a",
+        emerald: "#5ce69a",
+        orange: "#ff9f43",
+        triAobFill: "rgba(92, 200, 255, 0.18)",
+        triAobStroke: "rgba(92, 200, 255, 0.72)",
+        triAmberFill: "rgba(255, 209, 102, 0.24)",
+        triEmeraldFill: "rgba(92, 230, 154, 0.25)",
+        triCoralFill: "rgba(255, 122, 122, 0.24)",
+        dotStroke: "#141926",
+      };
+    }
+    return {
+      grid: "#edf0f6",
+      axis: "#5a667a",
+      ink: "#1a2333",
+      muted: "#5a667a",
+      halo: "rgba(255, 255, 255, 0.92)",
+      quad: "#6c3ce9",
+      quadDim: "rgba(108, 60, 233, 0.25)",
+      blue: "#1d5fd1",
+      amber: "#d98800",
+      coral: "#c93b3b",
+      emerald: "#0f8a5f",
+      orange: "#d96414",
+      triAobFill: "rgba(29, 95, 209, 0.16)",
+      triAobStroke: "rgba(29, 95, 209, 0.65)",
+      triAmberFill: "rgba(217, 136, 0, 0.24)",
+      triEmeraldFill: "rgba(15, 138, 95, 0.25)",
+      triCoralFill: "rgba(201, 59, 59, 0.24)",
+      dotStroke: "#ffffff",
+    };
+  }
+
+  function applyTheme(theme, persist = true) {
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      themeBtn.textContent = "☀️ ライト";
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+      themeBtn.textContent = "🌙 ダーク";
+    }
+    if (persist) {
+      try {
+        localStorage.setItem("parabola_triangle_theme", theme);
+      } catch (_) {}
+    }
+    render();
+  }
+
+  function toPxX(x) {
+    return pad.left + ((x - view.xMin) / (view.xMax - view.xMin)) * (width - pad.left - pad.right);
+  }
+
+  function toPxY(y) {
+    return height - pad.bottom - ((y - view.yMin) / (view.yMax - view.yMin)) * (height - pad.top - pad.bottom);
+  }
+
+  function fromPxX(px) {
+    return view.xMin + ((px - pad.left) / (width - pad.left - pad.right)) * (view.xMax - view.xMin);
+  }
+
+  function fromPxY(py) {
+    return view.yMin + ((height - pad.bottom - py) / (height - pad.top - pad.bottom)) * (view.yMax - view.yMin);
+  }
+
+  function niceStep(span, targetCount) {
+    const raw = span / Math.max(1, targetCount);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / pow;
+    if (norm <= 1.5) return 1 * pow;
+    if (norm <= 3.5) return 2 * pow;
+    if (norm <= 7.5) return 5 * pow;
+    return 10 * pow;
+  }
+
+  function formatTick(val, step) {
+    const decimals = step < 1 ? Math.min(3, Math.ceil(-Math.log10(step))) : 0;
+    const rounded = Math.abs(val) < 1e-9 ? 0 : val;
+    return rounded.toFixed(decimals).replace("-", "−");
+  }
+
+  function zoomAt(factor, px, py) {
+    const wx = fromPxX(px);
+    const wy = fromPxY(py);
+    const curXSpan = view.xMax - view.xMin;
+    const curYSpan = view.yMax - view.yMin;
+    const ratio = curYSpan / Math.max(1e-6, curXSpan);
+    const newXSpan = Math.max(1.2, Math.min(60.0, curXSpan * factor));
+    const newYSpan = newXSpan * ratio;
+    const rx = (wx - view.xMin) / curXSpan;
+    const ry = (wy - view.yMin) / curYSpan;
+    view.xMin = wx - rx * newXSpan;
+    view.xMax = view.xMin + newXSpan;
+    view.yMin = wy - ry * newYSpan;
+    view.yMax = view.yMin + newYSpan;
+    render();
+  }
+
+  function applyBaseView(base) {
+    view.xMin = base.xMin;
+    view.xMax = base.xMax;
+    view.yMin = base.yMin;
+    view.yMax = base.yMax;
+  }
+
+  function resetView() {
+    applyBaseView(rangeMode === "all" ? ALL_VIEW : DEFAULT_VIEW);
+    render();
+  }
+
+  function sqrtHtml(n) {
+    return `<span class="sqrt"><span class="sqrt-sign"><svg viewBox="0 0 12 22" preserveAspectRatio="none"><polyline points="0.5,12.5 3,11 5.8,21 11.8,0.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter"/></svg></span><span class="sqrt-body">${n}</span></span>`;
+  }
+
+  function fracHtml(num, den) {
+    return `<span class="frac"><span class="frac-num">${num}</span><span class="frac-den">${den}</span></span>`;
+  }
+
+  function updateTabAnswers() {
+    if (rangeMode === "oa") {
+      probRangeNote.innerHTML = '点 <span class="math">P</span>：OA上（<span class="math">−2 &lt; <span class="var">x</span> &lt; 0</span>）';
+      tabQ2.innerHTML = `
+        <div class="eq-list math">
+          <div>OP // AB：<span class="var">y</span> = 3<span class="var">x</span></div>
+          <div><span class="var">x</span><sup>2</sup> = 3<span class="var">x</span> → <span class="var">x</span> = 0, 3</div>
+          <div style="font-size: 0.88em; color: var(--muted);">（−2 &lt; <span class="var">x</span> &lt; 0）</div>
+          <div class="ans-line"><span class="ans-text">解なし</span></div>
+        </div>
+      `;
+      tabQ3.innerHTML = `
+        <div class="eq-list math">
+          <div>△APB = ${fracHtml("1", "2")} △AOB</div>
+          <div><span class="var">y</span> = 3<span class="var">x</span> + 5 と <span class="var">y</span> = <span class="var">x</span><sup>2</sup></div>
+          <div><span class="var">x</span> = ${fracHtml(`3 ± ${sqrtHtml("29")}`, "2")}</div>
+          <div style="font-size: 0.88em; color: var(--muted);">（−2 &lt; <span class="var">x</span> &lt; 0）</div>
+          <div class="ans-line"><span class="ans-text"><span class="var">x</span> = ${fracHtml(`3 − ${sqrtHtml("29")}`, "2")}</span></div>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="accent-orange" data-jump="oaHalf">グラフ表示</button>
+        </div>
+      `;
+    } else if (rangeMode === "all") {
+      probRangeNote.innerHTML = '点 <span class="math">P</span>：放物線上（反対側も含む）';
+      tabQ2.innerHTML = `
+        <div class="eq-list math" style="gap: 5px; font-size: 0.92rem;">
+          <div style="color: var(--muted);">O側：<span class="var">y</span> = 3<span class="var">x</span></div>
+          <div><span class="var">x</span><sup>2</sup> = 3<span class="var">x</span> → <span class="ans-text">P(3, 9)</span></div>
+          <div style="color: var(--muted); margin-top: 4px;">反対側：<span class="var">y</span> = 3<span class="var">x</span> + 20</div>
+          <div><span class="var">x</span><sup>2</sup> − 3<span class="var">x</span> − 20 = 0</div>
+          <div class="ans-line" style="margin-top: 2px; font-size: 0.96rem;">
+            <span class="ans-text"><span class="var">x</span> = ${fracHtml(`3 ± ${sqrtHtml("89")}`, "2")}</span>
+          </div>
+          <div class="ans-line" style="margin-top: 0; font-size: 0.94rem;">
+            <span class="ans-text"><span class="var">y</span> = ${fracHtml(`49 ± 3${sqrtHtml("89")}`, "2")}</span>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 8px;">
+          <button type="button" class="primary" data-jump="eqR">P(3, 9)</button>
+          <button type="button" class="primary" data-jump="eqOutL">反対左</button>
+          <button type="button" class="primary" data-jump="eqOutR">反対右</button>
+        </div>
+      `;
+      tabQ3.innerHTML = `
+        <div class="eq-list math" style="gap: 5px; font-size: 0.92rem;">
+          <div style="color: var(--muted);">O側：<span class="var">y</span> = 3<span class="var">x</span> + 5</div>
+          <div><span class="var">x</span><sup>2</sup> − 3<span class="var">x</span> − 5 = 0</div>
+          <div class="ans-line" style="margin-top: 0; font-size: 0.96rem;">
+            <span class="ans-text"><span class="var">x</span> = ${fracHtml(`3 ± ${sqrtHtml("29")}`, "2")}</span>
+          </div>
+          <div style="color: var(--muted); margin-top: 4px;">反対側：<span class="var">y</span> = 3<span class="var">x</span> + 15</div>
+          <div><span class="var">x</span><sup>2</sup> − 3<span class="var">x</span> − 15 = 0</div>
+          <div class="ans-line" style="margin-top: 0; font-size: 0.96rem;">
+            <span class="ans-text"><span class="var">x</span> = ${fracHtml(`3 ± ${sqrtHtml("69")}`, "2")}</span>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 8px;">
+          <button type="button" class="accent-orange" data-jump="halfInL">O左</button>
+          <button type="button" class="accent-orange" data-jump="halfInR">O右</button>
+          <button type="button" class="accent-orange" data-jump="halfOutL">反対左</button>
+          <button type="button" class="accent-orange" data-jump="halfOutR">反対右</button>
+        </div>
+      `;
+    } else {
+      probRangeNote.innerHTML = rangeMode === "parallel"
+        ? '点 <span class="math">P</span>：平行線上'
+        : '点 <span class="math">P</span>：OB上（<span class="math">0 &lt; <span class="var">x</span> &lt; 5</span>）';
+      tabQ2.innerHTML = `
+        <div class="eq-list math">
+          <div>OP // AB（等積変形）</div>
+          <div><span class="var">y</span> = 3<span class="var">x</span> と <span class="var">y</span> = <span class="var">x</span><sup>2</sup></div>
+          <div><span class="var">x</span><sup>2</sup> = 3<span class="var">x</span> → <span class="var">x</span> = 3</div>
+          <div style="font-size: 0.88em; color: var(--muted);">（0 &lt; <span class="var">x</span> &lt; 5）</div>
+          <div class="ans-line"><span class="ans-text">P(3, 9)</span></div>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="primary" data-jump="eqR">グラフ表示</button>
+        </div>
+      `;
+      tabQ3.innerHTML = `
+        <div class="eq-list math">
+          <div>△APB = ${fracHtml("1", "2")} △AOB</div>
+          <div><span class="var">y</span> = 3<span class="var">x</span> + 5 と <span class="var">y</span> = <span class="var">x</span><sup>2</sup></div>
+          <div><span class="var">x</span><sup>2</sup> − 3<span class="var">x</span> − 5 = 0</div>
+          <div><span class="var">x</span> = ${fracHtml(`3 ± ${sqrtHtml("29")}`, "2")}</div>
+          <div style="font-size: 0.88em; color: var(--muted);">（0 &lt; <span class="var">x</span> &lt; 5）</div>
+          <div class="ans-line"><span class="ans-text"><span class="var">x</span> = ${fracHtml(`3 + ${sqrtHtml("29")}`, "2")}</span></div>
+        </div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button type="button" class="accent-orange" data-jump="halfInR">グラフ表示</button>
+        </div>
+      `;
+    }
+
+    const jumpMap = {
+      eqR: () => animateTo(T_EQ, 2, "ob", 0),
+      eqOutL: () => animateTo(T_EQ_OUT_L, 2, "all", 20),
+      eqOutR: () => animateTo(T_EQ_OUT_R, 2, "all", 20),
+      oaHalf: () => animateTo(T_HALF_OA, 3, "oa", 5),
+      halfInL: () => animateTo(T_HALF_OA, 3, "all", 5),
+      halfInR: () => animateTo(T_HALF_OB, 3, "ob", 5),
+      halfOutL: () => animateTo(T_HALF_OUT_L, 3, "all", 15),
+      halfOutR: () => animateTo(T_HALF_OUT_R, 3, "all", 15),
+    };
+    for (const pane of [tabQ2, tabQ3]) {
+      pane.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fn = jumpMap[btn.dataset.jump];
+          if (fn) fn();
+        });
+      });
+    }
+  }
+
+  function fmtMinus(num, digits = 2) {
+    const rounded = Math.abs(num) < 1e-9 ? 0 : num;
+    return rounded.toFixed(digits).replace("-", "−");
+  }
+
+  function formatLineEqHtml(k) {
+    if (Math.abs(k) < 0.005) {
+      return '<span class="var">y</span> = 3<span class="var">x</span>';
+    }
+    if (k > 0) {
+      return `<span class="var">y</span> = 3<span class="var">x</span> + ${k.toFixed(2)}`;
+    }
+    return `<span class="var">y</span> = 3<span class="var">x</span> − ${Math.abs(k).toFixed(2)}`;
+  }
+
+  function calcState(tv) {
+    const py = rangeMode === "parallel" ? 3 * tv + parallelK : tv * tv;
+    const k = rangeMode === "parallel" ? parallelK : py - 3 * tv;
+    const diff = Math.abs(10 - k);
+    const areaP = 3.5 * diff;
+    const ratio = areaP / AREA_AOB;
+    const isZero = areaP < 0.08;
+    const isEq = Math.abs(areaP - AREA_AOB) < 0.12;
+    const isHalf = Math.abs(areaP - 17.5) < 0.12;
+    return { t: tv, py, k, diff, areaP, ratio, isZero, isEq, isHalf };
+  }
+
+  function resizeCanvas() {
+    const rect = wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    width = Math.max(280, Math.round(rect.width));
+    height = Math.max(260, Math.round(rect.height));
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+
+  function drawLineByFunc(fn, xStart, xEnd, color, lineWidth, dashed = []) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.setLineDash(dashed);
+    ctx.beginPath();
+    ctx.moveTo(toPxX(xStart), toPxY(fn(xStart)));
+    ctx.lineTo(toPxX(xEnd), toPxY(fn(xEnd)));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawParabolaArc(xStart, xEnd, color, lineWidth) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    const steps = 220;
+    for (let i = 0; i <= steps; i++) {
+      const xv = xStart + (i / steps) * (xEnd - xStart);
+      const yv = xv * xv;
+      const cx = toPxX(xv);
+      const cy = toPxY(yv);
+      if (i === 0) ctx.moveTo(cx, cy);
+      else ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrowHead(x, y, dx, dy, color) {
+    const len = 9;
+    const wid = 5;
+    const ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-len, -wid);
+    ctx.lineTo(-len, wid);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDot(x, y, r, fill, stroke, strokeW = 2.0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(toPxX(x), toPxY(y), r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke && strokeW > 0) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = strokeW;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHaloLabel(text, px, py, font, color, haloColor, align = "left", baseline = "middle") {
+    ctx.save();
+    ctx.font = font;
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = haloColor;
+    ctx.lineJoin = "round";
+    ctx.strokeText(text, px, py);
+    ctx.fillStyle = color;
+    ctx.fillText(text, px, py);
+    ctx.restore();
+  }
+
+  function drawMathHalo(parts, px, py, sizePx, color, haloColor, align = "left", baseline = "middle") {
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = baseline;
+    let totalW = 0;
+    const widths = parts.map(([txt, isItalic]) => {
+      ctx.font = `${isItalic ? "italic " : ""}${sizePx}px "Century", "Times New Roman", serif`;
+      const w = ctx.measureText(txt).width;
+      totalW += w;
+      return w;
+    });
+    let curX = align === "center" ? px - totalW / 2 : align === "right" ? px - totalW : px;
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = haloColor;
+    ctx.lineJoin = "round";
+    ctx.fillStyle = color;
+    parts.forEach(([txt, isItalic], idx) => {
+      ctx.font = `${isItalic ? "italic " : ""}${sizePx}px "Century", "Times New Roman", serif`;
+      ctx.strokeText(txt, curX, py);
+      ctx.fillText(txt, curX, py);
+      curX += widths[idx];
+    });
+    ctx.restore();
+  }
+
+  function render() {
+    const pal = getPalette();
+    const s = calcState(t);
+    const cfg = RANGES[rangeMode];
+    ctx.clearRect(0, 0, width, height);
+
+    // 方眼グリッド（ズームに応じて間隔を自動調整）
+    const xSpan = view.xMax - view.xMin;
+    const ySpan = view.yMax - view.yMin;
+    const xStep = niceStep(xSpan, 9);
+    const yStep = niceStep(ySpan, 6);
+
+    ctx.save();
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1;
+    const gxStart = Math.ceil(view.xMin / xStep) * xStep;
+    for (let x = gxStart; x <= view.xMax + xStep * 1e-6; x += xStep) {
+      const px = toPxX(x);
+      ctx.beginPath();
+      ctx.moveTo(px, toPxY(view.yMin));
+      ctx.lineTo(px, toPxY(view.yMax));
+      ctx.stroke();
+    }
+    const gyStart = Math.ceil(view.yMin / yStep) * yStep;
+    for (let y = gyStart; y <= view.yMax + yStep * 1e-6; y += yStep) {
+      const py = toPxY(y);
+      ctx.beginPath();
+      ctx.moveTo(toPxX(view.xMin), py);
+      ctx.lineTo(toPxX(view.xMax), py);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 座標軸
+    const ox = toPxX(0);
+    const oy = toPxY(0);
+    const xAxisIn = oy >= pad.top && oy <= height - pad.bottom;
+    const yAxisIn = ox >= pad.left && ox <= width - pad.right;
+
+    ctx.save();
+    ctx.strokeStyle = pal.axis;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (xAxisIn) {
+      ctx.moveTo(toPxX(view.xMin), oy);
+      ctx.lineTo(toPxX(view.xMax), oy);
+    }
+    if (yAxisIn) {
+      ctx.moveTo(ox, toPxY(view.yMin));
+      ctx.lineTo(ox, toPxY(view.yMax));
+    }
+    ctx.stroke();
+    ctx.restore();
+    if (xAxisIn) drawArrowHead(toPxX(view.xMax), oy, 1, 0, pal.axis);
+    if (yAxisIn) drawArrowHead(ox, toPxY(view.yMax), 0, -1, pal.axis);
+
+    // 軸ラベル・目盛り
+    const tickYPos = Math.min(height - pad.bottom - 18, Math.max(pad.top + 4, oy + 6));
+    const tickXPos = Math.min(width - pad.right - 6, Math.max(pad.left + 32, ox - 9));
+
+    ctx.save();
+    ctx.fillStyle = pal.ink;
+    ctx.font = 'italic 18px "Century", "Times New Roman", serif';
+    if (xAxisIn) {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("x", toPxX(view.xMax) + 6, oy);
+    }
+    if (yAxisIn) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("y", ox, toPxY(view.yMax) - 4);
+    }
+
+    ctx.font = '14px "Century", "Times New Roman", serif';
+    ctx.fillStyle = pal.muted;
+    if (xAxisIn && yAxisIn) {
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText("O", ox - 7, oy + 5);
+    }
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let x = gxStart; x <= view.xMax + xStep * 1e-6; x += xStep) {
+      if (Math.abs(x) < xStep * 0.01) continue;
+      ctx.fillText(formatTick(x, xStep), toPxX(x), tickYPos);
+    }
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let y = gyStart; y <= view.yMax + yStep * 1e-6; y += yStep) {
+      if (Math.abs(y) < yStep * 0.01) continue;
+      ctx.fillText(formatTick(y, yStep), tickXPos, toPxY(y));
+    }
+    ctx.restore();
+
+    // △AOB（固定）
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(toPxX(-2), toPxY(4));
+    ctx.lineTo(toPxX(0), toPxY(0));
+    ctx.lineTo(toPxX(5), toPxY(25));
+    ctx.closePath();
+    ctx.fillStyle = pal.triAobFill;
+    ctx.fill();
+    ctx.strokeStyle = pal.triAobStroke;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+
+    // △APB（動的）
+    let triFill = pal.triAmberFill;
+    let triStroke = pal.amber;
+    let pColor = pal.amber;
+    if (s.isEq) {
+      triFill = pal.triEmeraldFill;
+      triStroke = pal.emerald;
+      pColor = pal.emerald;
+    } else if (s.isHalf) {
+      triFill = pal.triCoralFill;
+      triStroke = pal.coral;
+      pColor = pal.coral;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(toPxX(-2), toPxY(4));
+    ctx.lineTo(toPxX(s.t), toPxY(s.py));
+    ctx.lineTo(toPxX(5), toPxY(25));
+    ctx.closePath();
+    ctx.fillStyle = triFill;
+    ctx.fill();
+    ctx.strokeStyle = triStroke;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.restore();
+
+    // 放物線 y = x^2（ズーム範囲に合わせて動的描画）
+    const maxParaX = Math.sqrt(Math.max(0, view.yMax + 2));
+    const pxMin = Math.max(view.xMin - 0.5, -maxParaX);
+    const pxMax = Math.min(view.xMax + 0.5, maxParaX);
+    if (pxMax > pxMin) {
+      if (rangeMode === "all") {
+        drawParabolaArc(pxMin, pxMax, pal.quad, 3.0);
+      } else {
+        drawParabolaArc(pxMin, pxMax, pal.quadDim, 2.2);
+        if (rangeMode !== "parallel") {
+          const aMin = Math.max(cfg.arcMin, pxMin);
+          const aMax = Math.min(cfg.arcMax, pxMax);
+          if (aMax > aMin) {
+            drawParabolaArc(aMin, aMax, pal.quad, 3.6);
+          }
+        }
+      }
+    }
+
+    // 基準線 ② y = 3x（放物線上では反対側 y = 3x + 20 も表示）/ ③ y = 3x + 5（反対側 y = 3x + 15 も表示）
+    if (chkRef2.checked) {
+      drawLineByFunc(x => 3 * x, view.xMin, view.xMax, pal.emerald, 2.0, [7, 5]);
+      drawMathHalo([["y", true], [" = 3", false], ["x", true]], toPxX(3.85), toPxY(11.55) + 16, 14, pal.emerald, pal.halo, "left");
+      if (rangeMode === "all") {
+        drawLineByFunc(x => 3 * x + 20, view.xMin, view.xMax, pal.emerald, 2.0, [7, 5]);
+        drawMathHalo([["y", true], [" = 3", false], ["x", true], [" + 20", false]], toPxX(-0.8), toPxY(17.6) - 18, 14, pal.emerald, pal.halo, "right");
+      }
+    }
+    if (chkRef3.checked) {
+      drawLineByFunc(x => 3 * x + 5, view.xMin, view.xMax, pal.orange, 2.0, [7, 5]);
+      drawMathHalo([["y", true], [" = 3", false], ["x", true], [" + 5", false]], toPxX(3.15), toPxY(14.45) + 17, 14, pal.orange, pal.halo, "left");
+      if (rangeMode === "all") {
+        drawLineByFunc(x => 3 * x + 15, view.xMin, view.xMax, pal.orange, 2.0, [7, 5]);
+        drawMathHalo([["y", true], [" = 3", false], ["x", true], [" + 15", false]], toPxX(-0.2), toPxY(14.4) - 14, 14, pal.orange, pal.halo, "right");
+      }
+    }
+
+    // 直線 AB: y = 3x + 10
+    drawLineByFunc(x => 3 * x + 10, view.xMin, view.xMax, pal.blue, 2.6);
+
+    // P を通る平行線 y = 3x + k（平行線上モードでは実線で太く強調）
+    if (rangeMode === "parallel") {
+      drawLineByFunc(x => 3 * x + s.k, view.xMin, view.xMax, pColor, 3.4);
+    } else if (chkParallel.checked) {
+      drawLineByFunc(x => 3 * x + s.k, view.xMin, view.xMax, pColor, 2.0, [8, 5]);
+    }
+
+    // y 軸の切片差
+    if (chkIntercept.checked) {
+      ctx.save();
+      ctx.strokeStyle = pColor;
+      ctx.lineWidth = 5;
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(ox, toPxY(10));
+      ctx.lineTo(ox, toPxY(s.k));
+      ctx.stroke();
+      ctx.restore();
+      drawDot(0, s.k, 5, pColor, pal.dotStroke, 1.6);
+      drawDot(0, 10, 5, pal.blue, pal.dotStroke, 1.6);
+    }
+
+    // 固定点 O, A, B
+    drawDot(0, 0, 5, pal.ink, pal.dotStroke, 1.6);
+    drawDot(-2, 4, 6.2, pal.blue, pal.dotStroke, 2.0);
+    drawDot(5, 25, 6.2, pal.blue, pal.dotStroke, 2.0);
+
+    // 動的 P
+    drawDot(s.t, s.py, 8, pColor, pal.dotStroke, 2.4);
+
+    // 点・式ラベル
+    drawHaloLabel("A(−2, 4)", toPxX(-2) - 10, toPxY(4) - 10, '15px "Century", "Times New Roman", serif', pal.ink, pal.halo, "right", "bottom");
+    drawHaloLabel("B(5, 25)", toPxX(5) - 10, toPxY(25) - 8, '15px "Century", "Times New Roman", serif', pal.ink, pal.halo, "right", "bottom");
+    drawMathHalo([["y", true], [" = ", false], ["x", true], ["²", false]], toPxX(-2.55), toPxY(12.2), 16, pal.quad, pal.halo, "center");
+    drawMathHalo([["y", true], [" = 3", false], ["x", true], [" + 10", false]], toPxX(1.35), toPxY(16.6), 16, pal.blue, pal.halo, "center");
+
+    const pLblX = (s.t > 4.0 || (s.t < 0 && s.t > -2.3)) ? toPxX(s.t) - 13 : toPxX(s.t) + 13;
+    const pLblAlign = (s.t > 4.0 || (s.t < 0 && s.t > -2.3)) ? "right" : "left";
+    drawHaloLabel("P", pLblX, toPxY(s.py) + 2, 'bold 17px "Century", "Times New Roman", serif', pColor, pal.halo, pLblAlign, "middle");
+
+    // 右レール更新（短い数値のみ）
+    tReadout.innerHTML = `<span class="var">x</span> = ${fmtMinus(s.t, 2)}`;
+    valP.textContent = `(${fmtMinus(s.t, 2)}, ${s.py.toFixed(2)})`;
+    lblAreaP.style.color = pColor;
+    valAreaP.textContent = `${s.areaP.toFixed(2)}（${s.ratio.toFixed(2)}倍）`;
+    valAreaP.style.color = pColor;
+    valLineEq.innerHTML = formatLineEqHtml(s.k);
+    valDiff.textContent = s.diff.toFixed(2);
+
+    const maxBar = 45.0;
+    barPFill.style.width = `${Math.min(100, (s.areaP / maxBar) * 100).toFixed(2)}%`;
+    barPFill.style.background = pColor;
+    barPNum.style.color = pColor;
+    barPNum.textContent = s.areaP.toFixed(1);
+    barPLabel.style.color = pColor;
+
+    if (rangeMode === "parallel") {
+      rangeLabel.innerHTML = `平行線上：${formatLineEqHtml(parallelK)}`;
+    }
+    if (s.isZero) {
+      statusLine.textContent = "AB上（面積 0）";
+      statusLine.className = "status-line";
+    } else if (rangeMode === "parallel") {
+      if (s.isEq) {
+        statusLine.textContent = "等積変形：△APB = △AOB（一定）";
+        statusLine.className = "status-line hit-eq";
+      } else if (s.isHalf) {
+        statusLine.textContent = "平行線上：△AOB = 2△APB（一定）";
+        statusLine.className = "status-line hit-half";
+      } else {
+        statusLine.textContent = "平行線上：面積一定";
+        statusLine.className = "status-line";
+      }
+    } else if (s.isEq) {
+      if (Math.abs(s.t - T_EQ_OUT_L) < 0.08 || Math.abs(s.t - T_EQ_OUT_R) < 0.08) {
+        statusLine.textContent = "② 反対側 △AOB = △APB";
+      } else if (Math.abs(s.t - T_EQ) < 0.05) {
+        statusLine.textContent = "② △AOB = △APB";
+      } else {
+        statusLine.textContent = "△AOB = △APB";
+      }
+      statusLine.className = "status-line hit-eq";
+    } else if (s.isHalf) {
+      if (Math.abs(s.t - T_HALF_OB) < 0.06) statusLine.textContent = "③ △AOB = 2△APB";
+      else if (Math.abs(s.t - T_HALF_OA) < 0.06) statusLine.textContent = "OA上 △AOB = 2△APB";
+      else if (Math.abs(s.t - T_HALF_OUT_L) < 0.08 || Math.abs(s.t - T_HALF_OUT_R) < 0.08) statusLine.textContent = "③ 反対側 △AOB = 2△APB";
+      else statusLine.textContent = "△AOB = 2△APB";
+      statusLine.className = "status-line hit-half";
+    } else {
+      statusLine.textContent = "";
+      statusLine.className = "status-line";
+    }
+  }
+
+  function getSnapTargets() {
+    if (rangeMode === "oa") return [T_HALF_OA];
+    if (rangeMode === "ob") return [T_EQ, T_HALF_OB];
+    if (rangeMode === "parallel") {
+      const targets = [0];
+      const disc = 9 + 4 * parallelK;
+      if (disc >= 0) {
+        const sq = Math.sqrt(disc);
+        targets.push((3 - sq) / 2, (3 + sq) / 2);
+      }
+      return targets;
+    }
+    return [T_EQ_OUT_L, T_HALF_OUT_L, -2.0, T_HALF_OA, T_EQ_O, T_EQ, T_HALF_OB, 5.0, T_HALF_OUT_R, T_EQ_OUT_R];
+  }
+
+  function applySnap(val) {
+    for (const target of getSnapTargets()) {
+      if (Math.abs(val - target) < 0.045) return target;
+    }
+    return val;
+  }
+
+  function setRangeMode(mode, keepT = false) {
+    stopAutoPlay();
+    stopTargetAnim();
+    const prevMode = rangeMode;
+    if (mode === "parallel" && prevMode !== "parallel") {
+      // 現在の点 P を通る平行線 y = 3x + k にそのままロックする
+      parallelK = t * t - 3 * t;
+      chkParallel.checked = true;
+    }
+    rangeMode = mode;
+    if (mode === "all" && prevMode !== "all") {
+      applyBaseView(ALL_VIEW);
+    } else if (prevMode === "all" && mode !== "all") {
+      applyBaseView(DEFAULT_VIEW);
+    }
+    const cfg = RANGES[mode];
+    rangeBtns.forEach((b) => b.classList.toggle("active", b.dataset.range === mode));
+    tSlider.min = String(cfg.min);
+    tSlider.max = String(cfg.max);
+    rangeLabel.innerHTML = mode === "parallel"
+      ? `平行線上：${formatLineEqHtml(parallelK)}`
+      : cfg.labelHtml;
+    if (!keepT || t < cfg.min || t > cfg.max) {
+      t = cfg.defaultT;
+    }
+    tSlider.value = String(t);
+    updateTabAnswers();
+    render();
+  }
+
+  function setT(val, useSnap = false) {
+    const cfg = RANGES[rangeMode];
+    let clamped = Math.max(cfg.min, Math.min(cfg.max, val));
+    if (useSnap) clamped = applySnap(clamped);
+    t = clamped;
+    tSlider.value = String(t);
+    render();
+  }
+
+  function stopAutoPlay() {
+    if (autoPlayId !== null) {
+      cancelAnimationFrame(autoPlayId);
+      autoPlayId = null;
+      lastFrameTime = null;
+      playBtn.textContent = "▶ 自動";
+      playBtn.classList.remove("active-play");
+    }
+  }
+
+  function stopTargetAnim() {
+    if (animId !== null) {
+      cancelAnimationFrame(animId);
+      animId = null;
+    }
+  }
+
+  function animateTo(target, enableRef, preferredRange = null, targetK = null) {
+    stopAutoPlay();
+    stopTargetAnim();
+    const stayParallel = rangeMode === "parallel" && targetK !== null;
+    if (!stayParallel && preferredRange && rangeMode !== "all" && rangeMode !== preferredRange) {
+      setRangeMode(preferredRange, true);
+    }
+    if (enableRef === 2) chkRef2.checked = true;
+    if (enableRef === 3) chkRef3.checked = true;
+
+    const startT = t;
+    const startK = parallelK;
+    const duration = 500;
+    const startTime = performance.now();
+
+    function step(now) {
+      const p = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      t = startT + (target - startT) * eased;
+      if (stayParallel) parallelK = startK + (targetK - startK) * eased;
+      tSlider.value = String(t);
+      render();
+      if (p < 1) {
+        animId = requestAnimationFrame(step);
+      } else {
+        t = target;
+        if (stayParallel) parallelK = targetK;
+        tSlider.value = String(t);
+        render();
+        animId = null;
+      }
+    }
+    animId = requestAnimationFrame(step);
+  }
+
+  function startAutoPlay() {
+    stopTargetAnim();
+    playBtn.textContent = "⏸ 停止";
+    playBtn.classList.add("active-play");
+    lastFrameTime = performance.now();
+
+    function loop(now) {
+      const cfg = RANGES[rangeMode];
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      const speed = rangeMode === "all" ? 1.65 : rangeMode === "parallel" ? 1.45 : rangeMode === "oa" ? 0.75 : 1.15;
+      t += autoDir * dt * speed;
+      if (t >= cfg.max) {
+        t = cfg.max;
+        autoDir = -1;
+      } else if (t <= cfg.min) {
+        t = cfg.min;
+        autoDir = 1;
+      }
+      tSlider.value = String(t);
+      render();
+      autoPlayId = requestAnimationFrame(loop);
+    }
+    autoPlayId = requestAnimationFrame(loop);
+  }
+
+  themeBtn.addEventListener("click", () => {
+    applyTheme(isDark() ? "light" : "dark", true);
+  });
+
+  rangeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setRangeMode(btn.dataset.range, true));
+  });
+
+  tSlider.addEventListener("input", () => {
+    stopAutoPlay();
+    stopTargetAnim();
+    setT(parseFloat(tSlider.value), true);
+  });
+
+  playBtn.addEventListener("click", () => {
+    if (autoPlayId !== null) stopAutoPlay();
+    else startAutoPlay();
+  });
+
+  jumpQ2.addEventListener("click", () => animateTo(T_EQ, 2, "ob", 0));
+  jumpQ3.addEventListener("click", () => animateTo(T_HALF_OB, 3, "ob", 5));
+  jumpOA.addEventListener("click", () => animateTo(T_HALF_OA, 3, "oa", 5));
+
+  for (const chk of [chkParallel, chkIntercept, chkRef2, chkRef3]) {
+    chk.addEventListener("change", render);
+  }
+
+  function updateFromPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    setT(fromPxX(px), true);
+  }
+
+  // ズームボタンのクリックがドラッグ操作に伝播しないようにする
+  zoomTools.addEventListener("pointerdown", (e) => e.stopPropagation());
+  zoomTools.addEventListener("dblclick", (e) => e.stopPropagation());
+  zoomInBtn.addEventListener("click", () => zoomAt(0.78, width / 2, height / 2));
+  zoomOutBtn.addEventListener("click", () => zoomAt(1.28, width / 2, height / 2));
+  zoomResetBtn.addEventListener("click", resetView);
+
+  // マウスホイールでカーソル位置を中心に拡大縮小
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
+    const factor = Math.exp(clampedDelta * 0.0018);
+    zoomAt(factor, px, py);
+  }, { passive: false });
+
+  wrap.addEventListener("dblclick", resetView);
+  wrap.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  wrap.addEventListener("pointerdown", (e) => {
+    stopAutoPlay();
+    stopTargetAnim();
+    // 中クリック / 右クリック / Shift+ドラッグは平行移動（パン）
+    if (e.button === 1 || e.button === 2 || e.shiftKey) {
+      panning = true;
+      panStart = {
+        x: e.clientX,
+        y: e.clientY,
+        xMin: view.xMin,
+        xMax: view.xMax,
+        yMin: view.yMin,
+        yMax: view.yMax,
+      };
+      wrap.setPointerCapture(e.pointerId);
+      return;
+    }
+    dragging = true;
+    wrap.setPointerCapture(e.pointerId);
+    updateFromPointer(e);
+  });
+
+  wrap.addEventListener("pointermove", (e) => {
+    if (panning && panStart) {
+      const plotW = Math.max(1, width - pad.left - pad.right);
+      const plotH = Math.max(1, height - pad.top - pad.bottom);
+      const dxWorld = ((e.clientX - panStart.x) / plotW) * (panStart.xMax - panStart.xMin);
+      const dyWorld = ((e.clientY - panStart.y) / plotH) * (panStart.yMax - panStart.yMin);
+      view.xMin = panStart.xMin - dxWorld;
+      view.xMax = panStart.xMax - dxWorld;
+      view.yMin = panStart.yMin + dyWorld;
+      view.yMax = panStart.yMax + dyWorld;
+      render();
+      return;
+    }
+    if (!dragging) return;
+    updateFromPointer(e);
+  });
+
+  function endDrag(e) {
+    if (panning) {
+      panning = false;
+      panStart = null;
+      try {
+        wrap.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      return;
+    }
+    if (!dragging) return;
+    dragging = false;
+    try {
+      wrap.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+  }
+
+  wrap.addEventListener("pointerup", endDrag);
+  wrap.addEventListener("pointercancel", endDrag);
+
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanes = document.querySelectorAll(".tab-pane");
+  function activateTab(key) {
+    const targetId = `tab-${key}`;
+    tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === key));
+    tabPanes.forEach((p) => p.classList.toggle("active", p.id === targetId));
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+
+  let initialTheme = "light";
+  try {
+    const saved = localStorage.getItem("parabola_triangle_theme");
+    if (saved === "dark" || saved === "light") initialTheme = saved;
+  } catch (_) {}
+
+  const rawHash = location.hash.replace(/^#/, "");
+  if (rawHash === "q2") {
+    t = T_EQ;
+    tSlider.value = String(t);
+    chkRef2.checked = true;
+    activateTab("q2");
+  } else if (rawHash === "q3") {
+    t = T_HALF_OB;
+    tSlider.value = String(t);
+    chkRef3.checked = true;
+    activateTab("q3");
+  } else if (rawHash) {
+    const params = new URLSearchParams(rawHash);
+    if (params.has("dark")) initialTheme = "dark";
+    if (params.has("light")) initialTheme = "light";
+    const r = params.get("range");
+    if (r && RANGES[r]) {
+      setRangeMode(r, false);
+    }
+    const kv = parseFloat(params.get("k"));
+    if (!Number.isNaN(kv) && rangeMode === "parallel") {
+      parallelK = kv;
+    }
+    const tv = parseFloat(params.get("t"));
+    if (!Number.isNaN(tv)) {
+      const cfg = RANGES[rangeMode];
+      t = Math.max(cfg.min, Math.min(cfg.max, tv));
+      tSlider.value = String(t);
+    }
+    if (params.get("tab")) {
+      activateTab(params.get("tab"));
+    }
+    if (
+      params.get("tab") === "q3" ||
+      Math.abs(t - T_HALF_OA) < 0.05 ||
+      Math.abs(t - T_HALF_OB) < 0.05 ||
+      Math.abs(t - T_HALF_OUT_L) < 0.08 ||
+      Math.abs(t - T_HALF_OUT_R) < 0.08
+    ) {
+      chkRef3.checked = true;
+    }
+    if (
+      params.get("tab") === "q2" ||
+      Math.abs(t - T_EQ) < 0.05 ||
+      Math.abs(t - T_EQ_OUT_L) < 0.08 ||
+      Math.abs(t - T_EQ_OUT_R) < 0.08
+    ) {
+      chkRef2.checked = true;
+    }
+    const zv = parseFloat(params.get("zoom"));
+    if (!Number.isNaN(zv) && zv > 0) {
+      const base = rangeMode === "all" ? ALL_VIEW : DEFAULT_VIEW;
+      const baseXSpan = base.xMax - base.xMin;
+      const baseYSpan = base.yMax - base.yMin;
+      const ratio = baseYSpan / baseXSpan;
+      const cx = t;
+      const cy = rangeMode === "parallel" ? 3 * t + parallelK : t * t;
+      const newXSpan = Math.max(1.2, Math.min(60.0, baseXSpan / zv));
+      const newYSpan = newXSpan * ratio;
+      view.xMin = cx - newXSpan / 2;
+      view.xMax = cx + newXSpan / 2;
+      view.yMin = cy - newYSpan / 2;
+      view.yMax = cy + newYSpan / 2;
+    }
+  }
+
+  updateTabAnswers();
+  applyTheme(initialTheme, false);
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>

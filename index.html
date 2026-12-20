@@ -73,7 +73,7 @@
     <!-- ヒーローセクション -->
     <section class="text-center space-y-4 max-w-3xl mx-auto pt-2 sm:pt-6">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
-        <span>⚡</span> 全7アプリ搭載・ブラウザだけで今すぐ特訓！
+        <span>⚡</span> 全8アプリ搭載・ブラウザだけで今すぐ特訓！
       </div>
       <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
         中学数学の関数・グラフを<br class="hidden sm:inline">
@@ -223,7 +223,7 @@
           </h3>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
 
           <!-- カード4: 放物線の公式道場（メイン） -->
           <a href="parabola.html" class="group card-hover flex flex-col bg-slate-900/90 rounded-2xl border border-slate-800 p-6 relative overflow-hidden">
@@ -281,6 +281,35 @@
               </a>
             </div>
           </div>
+
+          <!-- カード: 放物線と三角形の面積（等積変形） -->
+          <a href="parabola-triangle.html" class="group card-hover flex flex-col bg-slate-900/90 rounded-2xl border border-slate-800 p-6 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl group-hover:bg-emerald-500/20 transition"></div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-amber-500 flex items-center justify-center text-2xl font-bold shadow-lg shadow-emerald-500/20 text-white">
+                △
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                NEW 対話グラフ
+              </span>
+            </div>
+            <h4 class="text-lg font-bold text-white group-hover:text-emerald-300 transition mb-2">
+              放物線と三角形の面積（等積変形）
+            </h4>
+            <p class="text-xs text-slate-400 leading-relaxed flex-1 mb-4">
+              点PをOA上・OB上・放物線上・平行線上で動かし、△AOBと△APBの面積比・等積変形・反対側の解まで直感的に探れる対話型グラフ教材。
+            </p>
+            <div class="flex flex-wrap gap-1.5 mb-5 text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">等積変形</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">OA/OB/放物線/平行線上</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">ホイール拡大縮小</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">ダークモード</span>
+            </div>
+            <div class="mt-auto pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-bold text-emerald-400 group-hover:text-emerald-300">
+              <span>アプリを開く</span>
+              <span class="transform group-hover:translate-x-1 transition">→</span>
+            </div>
+          </a>
 
         </div>
       </div>
@@ -400,7 +429,7 @@
 
   <!-- フッター -->
   <footer class="bg-slate-950 border-t border-slate-900 px-4 py-8 text-center text-xs text-slate-500 space-y-2">
-    <div class="flex items-center justify-center gap-4 text-slate-400">
+    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-400">
       <a href="index.html" class="hover:text-white transition">ポータル</a>
       <span>·</span>
       <a href="linear.html" class="hover:text-white transition">一次関数 文章題</a>
@@ -410,6 +439,8 @@
       <a href="line.html" class="hover:text-white transition">2点から直線</a>
       <span>·</span>
       <a href="parabola.html" class="hover:text-white transition">放物線の公式道場</a>
+      <span>·</span>
+      <a href="parabola-triangle.html" class="hover:text-white transition">放物線と三角形の面積</a>
       <span>·</span>
       <a href="rate-lab.html" class="hover:text-white transition">変化の割合ラボ</a>
       <span>·</span>
